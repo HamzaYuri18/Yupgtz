@@ -67,6 +67,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
   const [avanceSearchMessage, setAvanceSearchMessage] = useState('');
   const [showDepensesRecuperables, setShowDepensesRecuperables] = useState(false);
   const [depensesRecuperables, setDepensesRecuperables] = useState<Depense[]>([]);
+  const [recuperationsByDepenseId, setRecuperationsByDepenseId] = useState<Record<number, { montant: number; date_recette: string; cree_par: string; libelle: string }[]>>({});
 
   // États pour les recettes exceptionnelles
   const [recettes, setRecettes] = useState<RecetteExceptionnelle[]>([]);
@@ -461,6 +462,26 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
       if (error) throw error;
 
       setDepensesRecuperables(data || []);
+
+      const ids = (data || []).map((d: Depense) => d.id).filter((id): id is number => !!id);
+      if (ids.length > 0) {
+        const { data: recupData, error: recupError } = await supabase
+          .from('recettes_exceptionnelles')
+          .select('id_depense, montant, date_recette, cree_par, libelle')
+          .eq('type_recette', 'Recuperation Depense')
+          .in('id_depense', ids);
+
+        if (recupError) throw recupError;
+
+        const grouped: Record<number, { montant: number; date_recette: string; cree_par: string; libelle: string }[]> = {};
+        (recupData || []).forEach((r: { id_depense: number; montant: number; date_recette: string; cree_par: string; libelle: string }) => {
+          if (!grouped[r.id_depense]) grouped[r.id_depense] = [];
+          grouped[r.id_depense].push(r);
+        });
+        setRecuperationsByDepenseId(grouped);
+      } else {
+        setRecuperationsByDepenseId({});
+      }
     } catch (error) {
       console.error('Erreur lors du chargement des dépenses récupérables:', error);
     }
@@ -1789,7 +1810,14 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {depensesRecuperables.map((depense) => (
+                {depensesRecuperables.map((depense) => {
+                  const recuperations = depense.id ? recuperationsByDepenseId[depense.id] || [] : [];
+                  const recupTitle = recuperations.length > 0
+                    ? recuperations.map(r =>
+                        `${new Date(r.date_recette).toLocaleDateString('fr-FR')} : ${Number(r.montant).toLocaleString('fr-FR')} DT — ${r.cree_par}${r.libelle ? ` (${r.libelle})` : ''}`
+                      ).join('\n')
+                    : undefined;
+                  return (
                   <tr key={depense.id} className="hover:bg-yellow-50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{depense.id}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{depense.libelle}</td>
@@ -1804,9 +1832,16 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
                       {depense.statut_depense === 'Payé' ? (
-                        <span className="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
-                          Soldé
-                        </span>
+                        <div title={recupTitle}>
+                          <span className="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800 cursor-help">
+                            Soldé
+                          </span>
+                          {recuperations.map((r, idx) => (
+                            <p key={idx} className="text-xs text-gray-500 mt-1">
+                              {new Date(r.date_recette).toLocaleDateString('fr-FR')} — {Number(r.montant).toLocaleString('fr-FR')} DT ({r.cree_par})
+                            </p>
+                          ))}
+                        </div>
                       ) : (
                         <span className="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
                           Non Payé
@@ -1831,7 +1866,8 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                       </td>
                     )}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
             {depensesRecuperables.length === 0 && (

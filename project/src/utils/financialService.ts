@@ -184,10 +184,18 @@ export const saveRecetteExceptionnelle = async (recette: RecetteExceptionnelle):
     
     // Sauvegarder aussi dans la table rapport
     try {
+      // Pour une récupération de dépense, le "contrat" affiché dans le
+      // rapport doit être l'id de la dépense récupérable elle-même (le
+      // même identifiant que celui utilisé pour la dépense d'origine),
+      // pas un nouvel id aléatoire généré pour la recette.
+      const numeroContratRapport = recette.type_recette === 'Recuperation Depense' && recette.id_depense
+        ? `DEP-${recette.id_depense}`
+        : `REC-${data[0].id}`;
+
       await saveToRapport({
         type: 'Recette Exceptionnelle',
         branche: 'Financier',
-        numero_contrat: `REC-${data[0].id}`,
+        numero_contrat: numeroContratRapport,
         montant: recette.montant, // Positif pour les recettes
         assure: recette.type_recette,
         mode_paiement: 'Espece', // Par défaut Espèce pour les recettes
