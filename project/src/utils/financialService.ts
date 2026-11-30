@@ -57,7 +57,7 @@ export interface Sinistre {
 
 // ===== FONCTIONS POUR LES DÉPENSES =====
 
-export const saveDepense = async (depense: Depense): Promise<boolean> => {
+export const saveDepense = async (depense: Depense): Promise<{ success: boolean; id?: number }> => {
   try {
     console.log('💰 Sauvegarde de la dépense:', depense);
 
@@ -91,11 +91,11 @@ export const saveDepense = async (depense: Depense): Promise<boolean> => {
 
     if (error) {
       console.error('❌ Erreur lors de la sauvegarde de la dépense:', error);
-      return false;
+      return { success: false };
     }
 
     console.log('✅ Dépense sauvegardée avec succès:', data);
-    
+
     // Sauvegarder aussi dans la table rapport
     try {
       await saveToRapport({
@@ -114,11 +114,11 @@ export const saveDepense = async (depense: Depense): Promise<boolean> => {
     } catch (rapportError) {
       console.error('⚠️ Erreur lors de la sauvegarde dans rapport:', rapportError);
     }
-    
-    return true;
+
+    return { success: true, id: data[0].id };
   } catch (error) {
     console.error('❌ Erreur générale lors de la sauvegarde de la dépense:', error);
-    return false;
+    return { success: false };
   }
 };
 

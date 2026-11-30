@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { DollarSign, TrendingUp, TrendingDown, Gift, AlertTriangle, Save, Plus, Trash2, Search, Calendar, FileSpreadsheet, Eye, FileText, X, RefreshCw } from 'lucide-react';
+import { DollarSign, TrendingUp, TrendingDown, Gift, AlertTriangle, Save, Plus, Trash2, Search, Calendar, FileSpreadsheet, Eye, FileText, X, RefreshCw, Paperclip } from 'lucide-react';
 import { getSessionDate } from '../utils/auth';
 import { supabase } from '../lib/supabase';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import DeclarationEspeceModal, { type DeclarationDossier } from './DeclarationEspeceModal';
 import { sendTelegramToHamza } from '../utils/declarationEspece';
+import { depensesScansSupabase, type FactureDepense } from '../lib/depensesScansSupabase';
 import {
   saveDepense, 
   getDepenses, 
@@ -35,6 +36,17 @@ const MOIS_OPTIONS = [
   { value: 9, label: 'Octobre' }, { value: 10, label: 'Novembre' }, { value: 11, label: 'Décembre' },
 ];
 
+// Types de dépense pour lesquels le scan d'une facture/reçu n'est pas exigé
+const TYPES_DEPENSE_SANS_SCAN = ['Hamza', 'A/S Ahlem', 'A/S Rouae', 'Depense Recuperable', 'Reprise sur Avance Client'];
+
+const fileToBase64 = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
 interface FinancialManagementProps {
   username: string;
 }
@@ -59,6 +71,10 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
     banque: '',
     date_encaissement_prevue: ''
   });
+  const [factureFile, setFactureFile] = useState<File | null>(null);
+  const [uploadingFacture, setUploadingFacture] = useState(false);
+  const [scansByDepenseId, setScansByDepenseId] = useState<Record<number, FactureDepense>>({});
+  const [viewingScan, setViewingScan] = useState<FactureDepense | null>(null);
   const [monthFilter, setMonthFilter] = useState<string>('all');
   const [availableMonths, setAvailableMonths] = useState<string[]>([]);
   const [searchingContract, setSearchingContract] = useState(false);
@@ -255,6 +271,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
           }
 
           setDepenses(depensesData);
+          loadScansDepenses(depensesData.map(d => d.id).filter((id): id is number => !!id));
           break;
         case 'recettes':
           let recettesData = await getRecettesExceptionnelles();
@@ -324,6 +341,25 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
       console.error('Erreur lors du chargement des données:', error);
     }
     setIsLoading(false);
+  };
+
+  const loadScansDepenses = async (depenseIds: number[]) => {
+    if (depenseIds.length === 0) {
+      setScansByDepenseId({});
+      return;
+    }
+    try {
+      const { data, error } = await depensesScansSupabase
+        .from('factures_depenses')
+        .select('*')
+        .in('depense_id', depenseIds);
+      if (error) throw error;
+      const grouped: Record<number, FactureDepense> = {};
+      (data || []).forEach((f: FactureDepense) => { grouped[f.depense_id] = f; });
+      setScansByDepenseId(grouped);
+    } catch (error) {
+      console.error('Erreur lors du chargement des scans de dépenses:', error);
+    }
   };
 
   const handleSearchContract = async () => {
@@ -613,6 +649,15 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
       return;
     }
 
+    const requiresFactureScan = !TYPES_DEPENSE_SANS_SCAN.includes(newDepense.type_depense);
+    if (requiresFactureScan && !isHamza && !factureFile) {
+      setMessage(newDepense.type_depense === 'Versement Bancaire'
+        ? 'Veuillez scanner le reçu de versement avant d\'enregistrer cette dépense'
+        : 'Veuillez scanner la facture avant d\'enregistrer cette dépense');
+      setTimeout(() => setMessage(''), 4000);
+      return;
+    }
+
     if (newDepense.type_depense === 'Depense Recuperable') {
       if (!newDepense.libelle || !newDepense.date_recuperation_prevue) {
         setMessage('Veuillez saisir le libellé et la date de récupération prévue');
@@ -689,8 +734,32 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
       })
     };
 
-    const success = await saveDepense(depense);
-    if (success) {
+    const result = await saveDepense(depense);
+    if (result.success) {
+      if (factureFile && result.id) {
+        setUploadingFacture(true);
+        try {
+          const base64 = await fileToBase64(factureFile);
+          const { error: scanError } = await depensesScansSupabase
+            .from('factures_depenses')
+            .insert({
+              depense_id: result.id,
+              nom_fichier: factureFile.name,
+              type_fichier: factureFile.type,
+              image_base64: base64,
+              cree_par: username,
+            });
+          if (scanError) {
+            console.error('Erreur lors de l\'enregistrement du scan de la facture:', scanError);
+            setMessage('⚠️ Dépense enregistrée mais erreur lors de l\'enregistrement du scan');
+          }
+        } catch (err) {
+          console.error('Erreur lors de l\'upload du scan de la facture:', err);
+        } finally {
+          setUploadingFacture(false);
+        }
+      }
+
       // Reprise sur Avance Client enregistrée : marquer la prolongation
       // correspondante (même numéro de contrat + même échéance) comme payée,
       // sauf si elle l'est déjà.
@@ -770,6 +839,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
       setContractSearchMessage('');
       setAvanceSearchMessage('');
       setAvanceData(null);
+      setFactureFile(null);
       loadData();
       loadAvailableMonths();
     } else {
@@ -1519,6 +1589,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
               <option value="Frais de Ménage">Frais de Ménage</option>
               <option value="STEG">STEG</option>
               <option value="SONED">SONED</option>
+              <option value="Telecom">Telecom</option>
               <option value="A/S Ahlem">A/S Ahlem</option>
               <option value="A/S Rouae">A/S Rouae</option>
               <option value="Reprise sur Avance Client">Reprise sur Avance Client</option>
@@ -1554,6 +1625,31 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
             />
           </div>
         </div>
+
+        {/* Scan de la facture / du reçu — exigé pour tous les types sauf Hamza, A/S Ahlem, A/S Rouae, Depense Recuperable et Reprise sur Avance Client ; Hamza n'est jamais bloqué */}
+        {!TYPES_DEPENSE_SANS_SCAN.includes(newDepense.type_depense) && (
+          <div className="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200">
+            <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+              <Paperclip className="w-4 h-4 text-amber-600" />
+              {newDepense.type_depense === 'Versement Bancaire' ? 'Reçu de versement' : 'Facture'}
+              {!isHamza && <span className="text-red-600">*</span>}
+            </label>
+            <input
+              type="file"
+              accept="image/*,.pdf"
+              onChange={(e) => setFactureFile(e.target.files?.[0] || null)}
+              className="w-full text-sm text-gray-700"
+            />
+            {factureFile && (
+              <p className="text-xs text-green-700 mt-1">✓ {factureFile.name}</p>
+            )}
+            {!isHamza && (
+              <p className="text-xs text-amber-700 mt-1">
+                Le scan {newDepense.type_depense === 'Versement Bancaire' ? 'du reçu de versement' : 'de la facture'} est obligatoire pour enregistrer cette dépense.
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Champs conditionnels pour Remise */}
         {newDepense.type_depense === 'Remise' && (
@@ -1750,10 +1846,11 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
 
         <button
           onClick={handleSaveDepense}
-          className="mt-4 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 flex items-center space-x-2"
+          disabled={uploadingFacture}
+          className="mt-4 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 flex items-center space-x-2"
         >
           <Save className="w-4 h-4" />
-          <span>Enregistrer</span>
+          <span>{uploadingFacture ? 'Enregistrement du scan...' : 'Enregistrer'}</span>
         </button>
       </div>
 
@@ -1888,14 +1985,21 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                 <th className="px-6 py-3 text-left text-xs font-medium text-red-600 uppercase tracking-wider">Montant (DT)</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-red-600 uppercase tracking-wider">Date</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-red-600 uppercase tracking-wider">Créé par</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-red-600 uppercase tracking-wider">Scan</th>
                 {monthFilter === 'all' && (
                   <th className="px-6 py-3 text-left text-xs font-medium text-red-600 uppercase tracking-wider">Action</th>
                 )}
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {depenses.map((depense) => (
-                <tr key={depense.id} className="hover:bg-red-50">
+              {depenses.map((depense) => {
+                const scan = depense.id ? scansByDepenseId[depense.id] : undefined;
+                return (
+                <tr
+                  key={depense.id}
+                  className={`hover:bg-red-50 ${scan ? 'cursor-pointer' : ''}`}
+                  onClick={() => scan && setViewingScan(scan)}
+                >
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{depense.type_depense}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-red-600">
                     {depense.montant.toLocaleString('fr-FR')}
@@ -1904,10 +2008,20 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                     {depense.date_depense ? new Date(depense.date_depense).toLocaleDateString('fr-FR') : '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{depense.cree_par}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                    {scan ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700" title="Cliquer sur la ligne pour visualiser">
+                        <Paperclip className="w-3 h-3" />
+                        Voir
+                      </span>
+                    ) : (
+                      <span className="text-xs text-gray-400 italic">Aucun scan</span>
+                    )}
+                  </td>
                   {monthFilter === 'all' && (
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
                       <button
-                        onClick={() => handleDeleteDepense(depense.id!)}
+                        onClick={(e) => { e.stopPropagation(); handleDeleteDepense(depense.id!); }}
                         className="text-red-600 hover:text-red-800 transition-colors"
                         title="Supprimer"
                       >
@@ -1916,7 +2030,8 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                     </td>
                   )}
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
           {depenses.length === 0 && (
@@ -3576,6 +3691,30 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                 {markPaidSaving ? 'Enregistrement…' : 'Enregistrer'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {viewingScan && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-[100] p-4"
+          onClick={() => setViewingScan(null)}
+        >
+          <div
+            className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-gray-800">{viewingScan.nom_fichier || 'Scan de la dépense'}</h3>
+              <button onClick={() => setViewingScan(null)} className="text-gray-400 hover:text-gray-600">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            {viewingScan.type_fichier?.includes('pdf') ? (
+              <iframe src={viewingScan.image_base64} title="Scan" className="w-full h-[70vh] border rounded-lg" />
+            ) : (
+              <img src={viewingScan.image_base64} alt="Scan de la dépense" className="w-full h-auto rounded-lg" />
+            )}
           </div>
         </div>
       )}
