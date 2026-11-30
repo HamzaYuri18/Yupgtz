@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   TrendingUp, Award, Target, ChevronDown, ChevronUp,
-  Download, Filter, X, Star, Zap, BarChart2, CheckCircle, Clock, Edit2, Save
+  Download, Filter, X, Star, Zap, BarChart2, CheckCircle, Clock, Edit2, Save, Flag
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getSession } from '../utils/auth';
 import * as XLSX from 'xlsx';
+import { getProductiviteChallenges, setProductiviteChallengeStatut, type ProductiviteChallenge } from '../utils/productiviteChallengesService';
 
 interface Realisation {
   id: number;
@@ -47,6 +48,18 @@ const TYPE_COLORS: Record<string, string> = {
 };
 
 const CHALLENGE_MONTHS = ['2026-06', '2026-07', '2026-08'];
+
+// Challenges dont le statut (En cours / Terminé) est géré par Hamza et
+// conditionne l'affichage des modaux associés ailleurs dans l'appli
+// (bannière promo "Challenge Productivité" sur l'Accueil, notification de
+// productivité en bas à droite).
+const CHALLENGES_LIST = [
+  { id: 'promo', label: 'Challenge Productivité (bannière promo)' },
+  ...CHALLENGE_MONTHS.map(mois => ({
+    id: `bonus_${mois}`,
+    label: `Challenge bonus — ${new Date(mois + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`,
+  })),
+];
 
 interface LiquidationRow {
   mois: string;
@@ -276,9 +289,24 @@ const Productivite: React.FC = () => {
   const [editingMois, setEditingMois] = useState<string | null>(null);
   const [editDate, setEditDate] = useState('');
   const [savingLiq, setSavingLiq] = useState(false);
+  const [challenges, setChallenges] = useState<ProductiviteChallenge[]>([]);
+  const [savingChallenge, setSavingChallenge] = useState<string | null>(null);
 
   const currentUser = getSession()?.username || '';
   const isHamza = currentUser.toLowerCase() === 'hamza';
+
+  const loadChallenges = useCallback(async () => {
+    const rows = await getProductiviteChallenges();
+    setChallenges(rows);
+  }, []);
+
+  const toggleChallenge = async (id: string, label: string, isTermine: boolean) => {
+    if (!isHamza) return;
+    setSavingChallenge(id);
+    await setProductiviteChallengeStatut(id, label, isTermine ? 'Terminé' : 'En cours', currentUser);
+    await loadChallenges();
+    setSavingChallenge(null);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -311,12 +339,13 @@ const Productivite: React.FC = () => {
   useEffect(() => {
     load();
     loadLiquidations();
+    loadChallenges();
     const channel = supabase
       .channel('suivie_realisations_productivite')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'suivie_realisations' }, () => { load(); })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [load, loadLiquidations]);
+  }, [load, loadLiquidations, loadChallenges]);
 
   const stats = computeStats(data);
   const [ahlem, rouae] = stats;
@@ -352,6 +381,48 @@ const Productivite: React.FC = () => {
               <div className="text-white/60 text-xs uppercase tracking-wide">Prime TTC totale</div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Statut des challenges — Hamza seulement peut cocher/décocher */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+        <div className="flex items-center gap-2 mb-3">
+          <Flag className="w-5 h-5 text-indigo-600" />
+          <h3 className="font-bold text-gray-800">Statut des challenges</h3>
+          {isHamza && <span className="text-xs font-normal text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">Vous pouvez modifier</span>}
+        </div>
+        <p className="text-xs text-gray-500 mb-3">
+          Un challenge coché « Terminé » n'affiche plus son rappel (bannière promo ou notification de productivité). Décoché, il reste « En cours » et le rappel continue à s'afficher.
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          {CHALLENGES_LIST.map(c => {
+            const row = challenges.find(ch => ch.id === c.id);
+            const isTermine = row?.statut === 'Terminé';
+            const saving = savingChallenge === c.id;
+            return (
+              <label
+                key={c.id}
+                className={`flex items-center gap-3 rounded-xl border p-3 transition-colors ${
+                  isTermine ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'
+                } ${isHamza ? 'cursor-pointer' : 'cursor-default'}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={isTermine}
+                  disabled={!isHamza || saving}
+                  onChange={(e) => toggleChallenge(c.id, c.label, e.target.checked)}
+                  className="w-4 h-4 accent-emerald-600 disabled:cursor-not-allowed"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-gray-800">{c.label}</p>
+                  <p className={`text-xs font-semibold ${isTermine ? 'text-emerald-700' : 'text-amber-700'}`}>
+                    {isTermine ? 'Terminé' : 'En cours'}
+                    {row?.updated_by && <span className="text-gray-400 font-normal"> — par {row.updated_by}</span>}
+                  </p>
+                </div>
+              </label>
+            );
+          })}
         </div>
       </div>
 

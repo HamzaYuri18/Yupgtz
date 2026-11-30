@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getSessionDate } from '../utils/auth';
+import { getProductiviteChallenges } from '../utils/productiviteChallengesService';
 
 interface Realisation {
   id: number;
@@ -89,6 +90,7 @@ const ProductiviteNotification: React.FC<ProductiviteNotificationProps> = ({ use
   const [dismissed, setDismissed] = useState(false);
   const [data, setData] = useState<UserBlock[]>([]);
   const [loading, setLoading] = useState(true);
+  const [monthChallengeTermine, setMonthChallengeTermine] = useState(false);
 
   const isHamza = username.toLowerCase() === 'hamza';
   const isTracked = ['ahlem', 'rouae'].includes(username.toLowerCase());
@@ -140,6 +142,18 @@ const ProductiviteNotification: React.FC<ProductiviteNotificationProps> = ({ use
     return () => { supabase.removeChannel(channel); };
   }, [load, isTracked, isHamza]);
 
+  // Le challenge bonus du mois en cours, géré par Hamza dans la rubrique
+  // Productivité : coché "Terminé", cette notification ne doit plus
+  // s'afficher. Tant qu'il reste "En cours" (ou n'existe pas encore), elle
+  // continue à apparaître comme avant.
+  useEffect(() => {
+    const mois = getSessionDate().slice(0, 7);
+    getProductiviteChallenges().then(rows => {
+      const challenge = rows.find(r => r.id === `bonus_${mois}`);
+      setMonthChallengeTermine(challenge?.statut === 'Terminé');
+    });
+  }, []);
+
   useEffect(() => {
     if (loading) return;
     const t = setTimeout(() => setVisible(true), 400);
@@ -152,7 +166,7 @@ const ProductiviteNotification: React.FC<ProductiviteNotificationProps> = ({ use
     return () => clearTimeout(t);
   }, [visible]);
 
-  if ((!isTracked && !isHamza) || dismissed || loading) return null;
+  if ((!isTracked && !isHamza) || dismissed || loading || monthChallengeTermine) return null;
   if (data.length === 0) return null;
 
   const leader = data.find(b => b.isLeader) ?? null;

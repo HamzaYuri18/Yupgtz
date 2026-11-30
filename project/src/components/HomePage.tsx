@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import TaskManagement from './TaskManagement';
 import RemarqueModal from './RemarqueModal';
 import TermesSmsModal, { SmsTarget } from './TermesSmsModal';
+import { getProductiviteChallenges } from '../utils/productiviteChallengesService';
 
 interface CircularStatCardProps {
   title: string;
@@ -126,6 +127,7 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
   const [hasShownTaskAlert, setHasShownTaskAlert] = useState(false);
   const [showPromoBanner, setShowPromoBanner] = useState(false);
   const [promoImageIndex, setPromoImageIndex] = useState(0);
+  const [promoChallengeTermine, setPromoChallengeTermine] = useState(false);
   const [initialPopupsChecked, setInitialPopupsChecked] = useState(false);
   const [remarqueStats, setRemarqueStats] = useState<RemarqueMonthStats[]>([]);
   const [remarqueStatsLoading, setRemarqueStatsLoading] = useState(false);
@@ -276,10 +278,20 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
     return () => clearInterval(t);
   }, [showPromoBanner]);
 
-  // Désactivé sur demande : le modal "Challenge Productivité" ne doit plus
-  // s'afficher. La fonction reste en place (nombreux points d'appel dans la
-  // chaîne de popups) mais ne fait plus rien.
-  const openPromoBanner = () => {};
+  // Charge le statut du challenge "promo" géré par Hamza dans la rubrique
+  // Productivité : une fois coché "Terminé", la bannière ne doit plus
+  // s'afficher ; tant qu'il reste "En cours", elle continue à apparaître.
+  useEffect(() => {
+    getProductiviteChallenges().then(rows => {
+      const promo = rows.find(r => r.id === 'promo');
+      setPromoChallengeTermine(promo?.statut === 'Terminé');
+    });
+  }, []);
+
+  const openPromoBanner = () => {
+    if (promoChallengeTermine) return;
+    setShowPromoBanner(true);
+  };
 
   const checkSessionStatus = async () => {
     if (sessionDate) {
