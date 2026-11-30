@@ -142,15 +142,16 @@ const ProductiviteNotification: React.FC<ProductiviteNotificationProps> = ({ use
     return () => { supabase.removeChannel(channel); };
   }, [load, isTracked, isHamza]);
 
-  // Le challenge bonus du mois en cours, géré par Hamza dans la rubrique
-  // Productivité : coché "Terminé", cette notification ne doit plus
-  // s'afficher. Tant qu'il reste "En cours" (ou n'existe pas encore), elle
-  // continue à apparaître comme avant.
+  // Challenges bonus gérés par Hamza dans la rubrique Productivité : dès
+  // qu'un challenge mensuel est coché "Terminé", cette notification ne doit
+  // plus s'afficher (on ne la limite pas au mois calendaire en cours, car la
+  // campagne de bonus peut être close bien après son mois de référence).
+  // Tant qu'aucun n'est marqué "Terminé", elle continue à apparaître comme
+  // avant.
   useEffect(() => {
-    const mois = getSessionDate().slice(0, 7);
     getProductiviteChallenges().then(rows => {
-      const challenge = rows.find(r => r.id === `bonus_${mois}`);
-      setMonthChallengeTermine(challenge?.statut === 'Terminé');
+      const unChallengeTermine = rows.some(r => r.id.startsWith('bonus_') && r.statut === 'Terminé');
+      setMonthChallengeTermine(unChallengeTermine);
     });
   }, []);
 
