@@ -37,7 +37,7 @@ const MOIS_OPTIONS = [
 ];
 
 // Types de dépense pour lesquels le scan d'une facture/reçu n'est pas exigé
-const TYPES_DEPENSE_SANS_SCAN = ['Hamza', 'A/S Ahlem', 'A/S Rouae', 'Depense Recuperable', 'Reprise sur Avance Client'];
+const TYPES_DEPENSE_SANS_SCAN = ['Hamza', 'A/S Ahlem', 'A/S Rouae', 'Depense Recuperable', 'Reprise sur Avance Client', 'Frais de Ménage', 'Remise'];
 
 const fileToBase64 = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -665,6 +665,13 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
       }
     }
 
+    if (newDepense.type_depense === 'Frais Bureau') {
+      if (!newDepense.libelle.trim()) {
+        setMessage('Veuillez saisir une description de la dépense');
+        return;
+      }
+    }
+
     if (newDepense.type_depense === 'Remise') {
       if (!newDepense.numero_contrat || !newDepense.client) {
         setMessage('Veuillez rechercher et valider un contrat pour la remise');
@@ -731,6 +738,9 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
       ...(newDepense.type_depense === 'Depense Recuperable' && {
         libelle: newDepense.libelle,
         date_recuperation_prevue: newDepense.date_recuperation_prevue
+      }),
+      ...(newDepense.type_depense === 'Frais Bureau' && {
+        libelle: newDepense.libelle
       })
     };
 
@@ -1626,7 +1636,23 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
           </div>
         </div>
 
-        {/* Scan de la facture / du reçu — exigé pour tous les types sauf Hamza, A/S Ahlem, A/S Rouae, Depense Recuperable et Reprise sur Avance Client ; Hamza n'est jamais bloqué */}
+        {/* Description obligatoire pour Frais Bureau — affichée au survol dans la liste */}
+        {newDepense.type_depense === 'Frais Bureau' && (
+          <div className="mt-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Description de la dépense <span className="text-red-600">*</span>
+            </label>
+            <input
+              type="text"
+              value={newDepense.libelle}
+              onChange={(e) => setNewDepense({...newDepense, libelle: e.target.value})}
+              placeholder="Ex: Achat de fournitures de bureau"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+            />
+          </div>
+        )}
+
+        {/* Scan de la facture / du reçu — exigé pour tous les types sauf Hamza, A/S Ahlem, A/S Rouae, Depense Recuperable, Reprise sur Avance Client, Frais de Ménage et Remise ; Hamza n'est jamais bloqué */}
         {!TYPES_DEPENSE_SANS_SCAN.includes(newDepense.type_depense) && (
           <div className="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200">
             <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
@@ -1999,6 +2025,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                   key={depense.id}
                   className={`hover:bg-red-50 ${scan ? 'cursor-pointer' : ''}`}
                   onClick={() => scan && setViewingScan(scan)}
+                  title={depense.libelle || undefined}
                 >
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{depense.type_depense}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-red-600">
