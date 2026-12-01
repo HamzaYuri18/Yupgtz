@@ -5,6 +5,30 @@ import { getSession, getSessionDate } from '../utils/auth';
 import * as XLSX from 'xlsx';
 import DeleteMotifModal from './DeleteMotifModal';
 
+// PostgREST plafonne les lignes renvoyées par requête (souvent 1000) quel
+// que soit le .limit() demandé côté client : au-delà de ce plafond, seules
+// les lignes les plus récentes étaient renvoyées (tri par created_at
+// décroissant), ce qui coupait silencieusement les résultats des recherches
+// couvrant une large plage de dates (ex: du 01/01 au 30/11 ne renvoyait que
+// les lignes les plus récentes, à partir de ~10/09). On pagine donc avec
+// .range() pour récupérer toutes les lignes correspondantes.
+const RAPPORT_PAGE_SIZE = 1000;
+
+const fetchAllRapportRows = async <T,>(
+  fetchPage: (from: number, to: number) => Promise<{ data: T[] | null; error: { message: string } | null }>
+): Promise<T[]> => {
+  const allRows: T[] = [];
+  let offset = 0;
+  for (;;) {
+    const { data, error } = await fetchPage(offset, offset + RAPPORT_PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    allRows.push(...(data || []));
+    if (!data || data.length < RAPPORT_PAGE_SIZE) break;
+    offset += RAPPORT_PAGE_SIZE;
+  }
+  return allRows;
+};
+
 interface Transaction {
   id: number;
   type: string;
@@ -224,14 +248,15 @@ const TransactionReport: React.FC = () => {
       setLoading(true);
       setError('');
       try {
-        const { data, error: fetchError } = await supabase
-          .from('rapport')
-          .select('*')
-          .gte('date_operation', today)
-          .lte('date_operation', today)
-          .order('created_at', { ascending: false })
-          .limit(10000);
-        if (fetchError) throw fetchError;
+        const data = await fetchAllRapportRows((from, to) =>
+          supabase
+            .from('rapport')
+            .select('*')
+            .gte('date_operation', today)
+            .lte('date_operation', today)
+            .order('created_at', { ascending: false })
+            .range(from, to)
+        );
         const filteredData = data || [];
         const enrichedData = await Promise.all(
           filteredData.map(async (transaction) => {
@@ -443,11 +468,11 @@ const TransactionReport: React.FC = () => {
     setSearching(true);
     setSearchError('');
     try {
-      const query = searchType === 'contrat'
-        ? supabase.from('rapport').select('*').ilike('numero_contrat', `%${term}%`).order('created_at', { ascending: false }).limit(10000)
-        : supabase.from('rapport').select('*').not('assure', 'is', null).order('created_at', { ascending: false }).limit(10000);
-      const { data, error: fetchError } = await query;
-      if (fetchError) throw fetchError;
+      const data = await fetchAllRapportRows((from, to) =>
+        searchType === 'contrat'
+          ? supabase.from('rapport').select('*').ilike('numero_contrat', `%${term}%`).order('created_at', { ascending: false }).range(from, to)
+          : supabase.from('rapport').select('*').not('assure', 'is', null).order('created_at', { ascending: false }).range(from, to)
+      );
 
       const filteredData = searchType === 'assure'
         ? (data || []).filter((transaction: { assure?: string | null }) => matchesInsuredName(transaction.assure, term))
@@ -469,15 +494,15 @@ const TransactionReport: React.FC = () => {
     setError('');
 
     try {
-      const { data, error: fetchError } = await supabase
-        .from('rapport')
-        .select('*')
-        .gte('date_operation', dateFrom)
-        .lte('date_operation', dateTo)
-        .order('created_at', { ascending: false })
-        .limit(10000);
-
-      if (fetchError) throw fetchError;
+      const data = await fetchAllRapportRows((from, to) =>
+        supabase
+          .from('rapport')
+          .select('*')
+          .gte('date_operation', dateFrom)
+          .lte('date_operation', dateTo)
+          .order('created_at', { ascending: false })
+          .range(from, to)
+      );
 
       const enrichedData = await enrichTransactions(data || []);
 
