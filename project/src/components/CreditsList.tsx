@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CreditCard, Filter, Calendar, CheckCircle, XCircle, Clock, TrendingUp, AlertTriangle, User, Download, MessageSquare, BarChart3, Trash2, X, FileText, FileSpreadsheet } from 'lucide-react';
-import jsPDF from 'jspdf';
+import { CreditCard, Filter, Calendar, CheckCircle, XCircle, Clock, AlertTriangle, User, Download, MessageSquare, BarChart3, Trash2, X, FileText, FileSpreadsheet, RefreshCw, Copy, Search } from 'lucide-react';
 import { getCredits, updateCreditStatus, deleteCredit, syncMissingCredits, getDuplicateCredits, deleteDuplicateCredits, type DuplicateCreditGroup } from '../utils/supabaseService';
 import { getSession } from '../utils/auth';
 import * as XLSX from 'xlsx';
@@ -9,6 +8,10 @@ import CreditDetailsModal from './CreditDetailsModal';
 import CreditEvolutionModal from './CreditEvolutionModal';
 import CreditPaymentModal from './CreditPaymentModal';
 import ReportingRecouvrementModal from './ReportingRecouvrementModal';
+import ImpayesPdfModal from './ImpayesPdfModal';
+import AnimatedNumber from './AnimatedNumber';
+import { formatDT, type ImpayeCredit } from '../utils/impayesPdf';
+import './credits.css';
 
 const CreditsList: React.FC = () => {
   const [credits, setCredits] = useState<any[]>([]);
@@ -28,7 +31,7 @@ const CreditsList: React.FC = () => {
   const [calendarDate, setCalendarDate] = useState<string>('');
   const [isExporting, setIsExporting] = useState(false);
   const [hoveredCredit, setHoveredCredit] = useState<any | null>(null);
-  const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
+  const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0, below: false });
   const [selectedCreditForSMS, setSelectedCreditForSMS] = useState<any | null>(null);
   const [selectedCreditForPayment, setSelectedCreditForPayment] = useState<any | null>(null);
 
@@ -48,7 +51,7 @@ const CreditsList: React.FC = () => {
   const [paidRangeTo, setPaidRangeTo] = useState('');
   const [showPaidDetails, setShowPaidDetails] = useState(false);
   const [selectedCreditIds, setSelectedCreditIds] = useState<Set<number>>(new Set());
-  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [impayesCredits, setImpayesCredits] = useState<ImpayeCredit[] | null>(null);
   const [showDuplicatesModal, setShowDuplicatesModal] = useState(false);
   const [duplicateGroups, setDuplicateGroups] = useState<DuplicateCreditGroup[]>([]);
   const [loadingDuplicates, setLoadingDuplicates] = useState(false);
@@ -131,13 +134,13 @@ const CreditsList: React.FC = () => {
     switch (statut) {
       case 'Payé':
       case 'Payé en total':
-        return <CheckCircle className="w-5 h-5 text-green-500" />;
+        return <CheckCircle className="w-4 h-4 text-green-600" />;
       case 'Payé partiellement':
-        return <CheckCircle className="w-5 h-5 text-blue-500" />;
+        return <CheckCircle className="w-4 h-4 text-yellow-700" />;
       case 'En retard':
-        return <XCircle className="w-5 h-5 text-red-500" />;
+        return <XCircle className="w-4 h-4 text-red-600" />;
       default:
-        return <Clock className="w-5 h-5 text-orange-500" />;
+        return <Clock className="w-4 h-4 text-red-600" />;
     }
   };
 
@@ -718,634 +721,286 @@ const CreditsList: React.FC = () => {
     }
   };
 
-  const generateImpayesPDF = () => {
-    const selected = filteredCredits.filter(c => selectedCreditIds.has(c.id));
-    if (selected.length === 0) {
-      alert('Veuillez sélectionner au moins un crédit.');
-      return;
-    }
+  // Toujours la sélection complète, même si un filtre masque certaines lignes
+  const selectedImpayes = credits.filter(
+    c => selectedCreditIds.has(c.id) && c.statut !== 'Payé' && c.statut !== 'Payé en total'
+  );
 
-    setIsGeneratingPdf(true);
-    try {
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const pageW = 210;
-      const marginL = 15;
-      const marginR = 15;
-      const contentW = pageW - marginL - marginR;
-
-      const formatDT = (val: number) => {
-        const fixed = val.toFixed(3);
-        const parts = fixed.split('.');
-        const integerPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-        return `${integerPart}.${parts[1]}`;
-      };
-
-      // Header (Green)
-      doc.setFillColor(16, 124, 65);
-      doc.rect(0, 0, pageW, 28, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(16);
-      doc.setFont('helvetica', 'bold');
-      doc.text('ETAT RÉCAPITULATIF DES IMPAYÉS EN COURS', pageW / 2, 12, { align: 'center' });
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'normal');
-      doc.text(`STAR ASSURANCES — Édité le ${new Date().toLocaleDateString('fr-FR')} — Agence Shiri Fares Hamza`, pageW / 2, 22, { align: 'center' });
-
-      // Table header (Green)
-      let y = 36;
-      const colX = [marginL, marginL + 24, marginL + 62, marginL + 78, marginL + 98, marginL + 118, marginL + 138, marginL + 158];
-      const headers = ['N° Contrat', 'Assuré', 'Branche', 'Dt Crédit', 'Crédit (DT)', 'Paiement (DT)', 'Solde (DT)', 'Date Prévue'];
-
-      doc.setFillColor(22, 101, 52);
-      doc.rect(marginL, y, contentW, 8, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'bold');
-      headers.forEach((h, i) => {
-        const align = i >= 4 && i <= 6 ? 'right' : 'left';
-        if (align === 'right') {
-          const nextX = i < headers.length - 1 ? colX[i + 1] : marginL + contentW;
-          doc.text(h, nextX - 2, y + 5.5, { align: 'right' });
-        } else {
-          doc.text(h, colX[i] + 1, y + 5.5);
-        }
-      });
-      y += 8;
-
-      // Table rows
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.5);
-      selected.forEach((c, idx) => {
-        if (y > 260) {
-          doc.addPage();
-          y = 15;
-        }
-        const bg = idx % 2 === 0;
-        if (bg) {
-          doc.setFillColor(240, 253, 244); // Very light green instead of red/pink
-          doc.rect(marginL, y, contentW, 7, 'F');
-        }
-        doc.setTextColor(30, 30, 30);
-
-        const contrat = (c.numero_contrat || '').substring(0, 14);
-        const assure = (c.assure || '').substring(0, 22);
-        const branche = (c.branche || '').substring(0, 8);
-        const dateCredit = c.date_credit ? new Date(c.date_credit).toLocaleDateString('fr-FR') : '-';
-        const credit = formatDT(c.montant_credit || 0);
-        const paiement = formatDT(c.paiement || 0);
-        const solde = formatDT(c.solde || 0);
-        const echeance = c.date_paiement_prevue
-          ? new Date(c.date_paiement_prevue).toLocaleDateString('fr-FR')
-          : '-';
-
-        doc.text(contrat, colX[0] + 1, y + 4.8);
-        doc.text(assure, colX[1] + 1, y + 4.8);
-        doc.text(branche, colX[2] + 1, y + 4.8);
-        doc.text(dateCredit, colX[3] + 1, y + 4.8);
-        doc.text(credit, colX[5] - 2, y + 4.8, { align: 'right' });
-        doc.text(paiement, colX[6] - 2, y + 4.8, { align: 'right' });
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(220, 38, 38); // Red color for outstanding balance remains
-        doc.text(solde, colX[7] - 2, y + 4.8, { align: 'right' });
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(30, 30, 30);
-        doc.text(echeance, colX[7] + 1, y + 4.8);
-        y += 7;
-      });
-
-      // Totals row (Green)
-      y += 2;
-      doc.setFillColor(22, 101, 52);
-      doc.rect(marginL, y, contentW, 9, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.5);
-      const totalCredit = selected.reduce((s, c) => s + (c.montant_credit || 0), 0);
-      const totalPaiement = selected.reduce((s, c) => s + (c.paiement || 0), 0);
-      const totalSolde = selected.reduce((s, c) => s + (c.solde || 0), 0);
-      doc.text(`TOTAL — ${selected.length} crédit(s)`, marginL + 2, y + 6);
-      doc.text(formatDT(totalCredit), colX[5] - 2, y + 6, { align: 'right' });
-      doc.text(formatDT(totalPaiement), colX[6] - 2, y + 6, { align: 'right' });
-      doc.text(formatDT(totalSolde), colX[7] - 2, y + 6, { align: 'right' });
-      y += 9;
-
-      // Solde detail box (Red alert)
-      y += 6;
-      doc.setFillColor(254, 226, 226);
-      doc.setDrawColor(220, 38, 38);
-      doc.setLineWidth(0.5);
-      doc.rect(marginL, y, contentW, 14, 'FD');
-      doc.setTextColor(153, 27, 27);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.text('TOTAL SOLDE IMPAYÉ :', marginL + 4, y + 6);
-      doc.setFontSize(13);
-      doc.text(`${formatDT(totalSolde)} DT`, marginL + 4, y + 12);
-      y += 14;
-
-      // Banking message (Green & Red)
-      y += 8;
-      if (y > 230) { doc.addPage(); y = 20; }
-      doc.setFillColor(240, 253, 244); // Very light green background
-      doc.setDrawColor(34, 197, 94);   // Green border
-      doc.setLineWidth(0.5);
-      const msgLines = [
-        'Cher client,',
-        'Nous vous prions de régulariser ces impayés par versement bancaire direct sur notre compte :',
-        'Numéro : 04140222008106615139  |  Titulaire : SHIRI FARES HAMZA STAR ASSURANCE',
-        'Banque : ATTIJARI',
-        'Veuillez présenter l\'avis de versement à l\'agence ou par email : ShiriFares.Hamza@staragence.com.tn',
-        '',
-        'Service Recouvrement'
-      ];
-      const msgH = msgLines.length * 6 + 8;
-      doc.rect(marginL, y, contentW, msgH, 'FD');
-      doc.setTextColor(22, 101, 52); // Green text
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      let ly = y + 7;
-      msgLines.forEach((line, i) => {
-        if (i === 0) {
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(10);
-          doc.setTextColor(22, 101, 52);
-        } else if (i === 2) {
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(9.5);
-          doc.setTextColor(220, 38, 38); // Highlight account number in Red
-        } else if (i === 3 || i === 4) {
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(9);
-          doc.setTextColor(22, 101, 52);
-        } else if (i === 6) {
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(9);
-          doc.setTextColor(22, 101, 52);
-        } else {
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(9);
-          doc.setTextColor(22, 101, 52);
-        }
-        if (line) doc.text(line, pageW / 2, ly, { align: 'center' });
-        ly += 6;
-      });
-
-      // Footer (Green)
-      const footerY = 287;
-      doc.setFillColor(16, 124, 65);
-      doc.rect(0, footerY - 4, pageW, 10, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7);
-      doc.text('STAR ASSURANCES — Service Recouvrement', pageW / 2, footerY + 2, { align: 'center' });
-
-      const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      doc.save(`Etat_Impayes_${date}.pdf`);
-    } finally {
-      setIsGeneratingPdf(false);
-    }
-  };
+  const fieldClass = 'rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition-shadow focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/25';
+  const labelClass = 'flex flex-col gap-1 text-xs font-medium text-slate-600';
+  const thClass = 'sticky top-0 z-10 border-b border-slate-200 bg-slate-50 px-2 py-3 text-xs font-semibold text-slate-600';
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-8">
-        <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-        <span className="ml-2">Chargement des crédits...</span>
+      <div className="w-full space-y-4" role="status">
+        <span className="sr-only">Chargement des crédits...</span>
+        <div className="h-44 animate-pulse rounded-2xl bg-slate-200" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-200/70" style={{ animationDelay: `${i * 90}ms` }} />
+          ))}
+        </div>
+        <div className="space-y-2 rounded-2xl bg-white p-4">
+          {Array.from({ length: 7 }, (_, i) => (
+            <div key={i} className="h-9 animate-pulse rounded-lg bg-slate-100" style={{ animationDelay: `${i * 70}ms` }} />
+          ))}
+        </div>
       </div>
     );
   }
 
+  const statCards = [
+    {
+      label: viewMode === 'mois' ? 'Crédits du mois' : 'Total crédits',
+      montant: stats.totalMontant,
+      nombre: stats.totalCredits,
+      icon: CreditCard,
+      tone: 'bg-slate-100 text-slate-700',
+      active: false,
+      onClick: undefined
+    },
+    {
+      label: 'Montant payé',
+      montant: stats.montantPaye,
+      nombre: stats.payes,
+      icon: CheckCircle,
+      tone: 'bg-emerald-50 text-emerald-700',
+      active: false,
+      onClick: () => openStatsModal('payes')
+    },
+    {
+      label: 'Montant non payé',
+      montant: stats.montantNonPaye,
+      nombre: stats.nonPayes,
+      icon: Clock,
+      tone: 'bg-orange-50 text-orange-700',
+      active: false,
+      onClick: () => openStatsModal('nonPayes')
+    },
+    {
+      label: 'Échéances 7 jours',
+      montant: stats.montantDueIn7Days,
+      nombre: stats.creditsDueIn7Days,
+      icon: AlertTriangle,
+      tone: 'bg-amber-50 text-amber-700',
+      active: activeFilter === 'echeances',
+      onClick: () => { showDueIn7Days(); openStatsModal('echeances'); }
+    },
+    {
+      label: 'Crédits en retard',
+      montant: stats.montantOverdue,
+      nombre: stats.overdueCredits,
+      icon: XCircle,
+      tone: 'bg-red-50 text-red-700',
+      active: activeFilter === 'retard',
+      onClick: () => { showOverdueCredits(); openStatsModal('retard'); }
+    }
+  ];
+
+  const toolButton = 'flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
+
   return (
     <div className="w-full">
-      <style>{`
-        @keyframes neon-slide {
-          0%   { transform: translateX(0px);  box-shadow: 0 0 4px 1px rgba(239,68,68,0.9), 0 0 10px 3px rgba(239,68,68,0.5); }
-          30%  { transform: translateX(4px);  box-shadow: 0 0 8px 2px rgba(239,68,68,1),   0 0 18px 6px rgba(239,68,68,0.7); }
-          60%  { transform: translateX(-4px); box-shadow: 0 0 8px 2px rgba(239,68,68,1),   0 0 18px 6px rgba(239,68,68,0.7); }
-          100% { transform: translateX(0px);  box-shadow: 0 0 4px 1px rgba(239,68,68,0.9), 0 0 10px 3px rgba(239,68,68,0.5); }
-        }
-        .neon-overdue-badge {
-          animation: neon-slide 1.4s ease-in-out infinite;
-          display: inline-flex; align-items: center; gap: 3px;
-          padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800;
-          color: #fff; background: #dc2626; border: 1px solid #ef4444;
-          letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap;
-        }
-        @keyframes neon-slide-yellow {
-          0%   { transform: translateX(0px);  box-shadow: 0 0 4px 1px rgba(234,179,8,0.9), 0 0 10px 3px rgba(234,179,8,0.5); }
-          30%  { transform: translateX(4px);  box-shadow: 0 0 8px 2px rgba(234,179,8,1),   0 0 18px 6px rgba(234,179,8,0.7); }
-          60%  { transform: translateX(-4px); box-shadow: 0 0 8px 2px rgba(234,179,8,1),   0 0 18px 6px rgba(234,179,8,0.7); }
-          100% { transform: translateX(0px);  box-shadow: 0 0 4px 1px rgba(234,179,8,0.9), 0 0 10px 3px rgba(234,179,8,0.5); }
-        }
-        .neon-due-soon-badge {
-          animation: neon-slide-yellow 1.4s ease-in-out infinite;
-          display: inline-flex; align-items: center; gap: 3px;
-          padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800;
-          color: #713f12; background: #fef08a; border: 1px solid #eab308;
-          letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap;
-        }
-      `}</style>
-      <div className="bg-white rounded-2xl shadow-xl shadow-slate-200/60 ring-1 ring-slate-100 p-4 lg:p-6">
-        {/* En-tête avec informations utilisateur */}
-        <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shadow-md shadow-indigo-200/60 shrink-0">
-              <CreditCard className="w-5 h-5 text-white" />
+      <div className="space-y-5">
+        {/* Bandeau : titre, vue et taux de recouvrement */}
+        <div className="cr-rise overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950 to-emerald-800 p-5 text-white shadow-lg lg:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight lg:text-3xl">
+                {activeFilter === 'echeances'
+                  ? 'Échéances dans 7 jours'
+                  : activeFilter === 'retard'
+                  ? 'Crédits en retard'
+                  : activeFilter === 'calendrier' && calendarDate
+                  ? `Échéances du ${new Date(calendarDate + 'T00:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}`
+                  : viewMode === 'mois'
+                  ? `Crédits de ${getMonthName(filters.mois)}`
+                  : 'Tous les crédits'}
+              </h2>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-emerald-100/80">
+                <span>{filteredCredits.length} crédit{filteredCredits.length > 1 ? 's' : ''} affiché{filteredCredits.length > 1 ? 's' : ''}</span>
+                <span className="flex items-center gap-1.5">
+                  <User className="h-3.5 w-3.5" />
+                  {currentUser || 'Non connecté'}
+                </span>
+              </p>
             </div>
-            <h2 className="text-2xl font-bold text-gray-900">
-              {activeFilter === 'echeances'
-                ? 'Échéances dans 7 jours'
-                : activeFilter === 'retard'
-                ? 'Crédits en Retard'
-                : activeFilter === 'calendrier' && calendarDate
-                ? `Échéances du ${new Date(calendarDate + 'T00:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}`
-                : viewMode === 'mois'
-                ? `Crédits du ${getMonthName(filters.mois)}`
-                : 'Tous les Crédits'}
-            </h2>
-            <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
-              activeFilter === 'echeances'
-                ? 'bg-yellow-100 text-yellow-800 border border-yellow-300'
-                : activeFilter === 'retard'
-                ? 'bg-red-100 text-red-800 border border-red-300'
-                : activeFilter === 'calendrier'
-                ? 'bg-blue-100 text-blue-800 border border-blue-300'
-                : 'bg-blue-100 text-blue-800 border border-blue-300'
-            }`}>
-              {activeFilter === 'echeances'
-                ? `${filteredCredits.length} échéances`
-                : activeFilter === 'retard'
-                ? `${filteredCredits.length} en retard`
-                : activeFilter === 'calendrier'
-                ? `${filteredCredits.length} crédit${filteredCredits.length !== 1 ? 's' : ''}`
-                : viewMode === 'mois'
-                ? `${filteredCredits.length} crédits ce mois`
-                : `${filteredCredits.length} crédits au total`}
-            </span>
-          </div>
-          
-          <div className="flex items-center space-x-4">
-            {syncMsg && (
-              <span className="text-sm font-medium px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg">
-                {syncMsg}
-              </span>
-            )}
-            <button
-              onClick={() => handleSync(false)}
-              disabled={syncing}
-              title="Synchroniser les crédits manquants depuis le rapport"
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl text-sm font-semibold hover:bg-amber-100 hover:shadow-sm transition-all disabled:opacity-60"
-            >
-              <svg className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              {syncing ? 'Sync...' : 'Synchroniser'}
-            </button>
-            {isHamza && (
-              <button
-                onClick={handleShowDuplicates}
-                disabled={loadingDuplicates}
-                title="Afficher les crédits doublons (même contrat + même echeanceV)"
-                className="flex items-center gap-1.5 px-3.5 py-2 bg-red-50 text-red-700 border border-red-200 rounded-xl text-sm font-semibold hover:bg-red-100 hover:shadow-sm transition-all disabled:opacity-60"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19.428 12.604a8.716 8.716 0 0 0-1.07-1.234 9.634 9.634 0 0 0-3.5-2.3l-.213-.08a8.76 8.76 0 0 0-6.488.433 8.76 8.76 0 0 0-3.5 2.3 8.716 8.716 0 0 0-1.07 1.234M19 19l-7-7m0 0l-7 7m7-7v12" />
-                </svg>
-                {loadingDuplicates ? '...' : 'Doublons'}
-              </button>
-            )}
-            <button
-              onClick={() => setShowReportingRecouvrementModal(true)}
-              title="Consulter le reporting de recouvrement des crédits"
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-sm font-semibold hover:bg-indigo-100 hover:shadow-sm transition-all"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              Reporting recouvrement
-            </button>
-            <div className="flex items-center space-x-2 bg-slate-100 rounded-xl px-3.5 py-2 border border-slate-200">
-              <User className="w-4 h-4 text-slate-500" />
-              <span className="text-sm font-medium text-slate-700">
-                Connecté : <span className="text-indigo-600 font-semibold">{currentUser || 'Non connecté'}</span>
-              </span>
-            </div>
-            
-            <div className="flex space-x-2">
-              <button
-                onClick={() => handleViewModeChange('mois')}
-                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-                  viewMode === 'mois' && activeFilter === 'none'
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Vue Mensuelle
-              </button>
-              <button
-                onClick={() => handleViewModeChange('tous')}
-                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-                  viewMode === 'tous' && activeFilter === 'none'
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Tous les Crédits
-              </button>
-              {(activeFilter === 'echeances' || activeFilter === 'retard' || activeFilter === 'calendrier') && (
+
+            <div className="flex flex-wrap items-center gap-2">
+              {activeFilter !== 'none' && (
                 <button
                   onClick={clearFilters}
-                  className="px-4 py-2 bg-slate-600 text-white rounded-xl text-sm font-semibold hover:bg-slate-700 transition-all"
+                  className="cr-fade flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-emerald-50 transition-colors hover:bg-white/10"
                 >
-                  Effacer Filtres
+                  <X className="h-4 w-4" />
+                  Effacer le filtre
                 </button>
               )}
+              <div className="flex rounded-xl bg-black/25 p-1">
+                {([['mois', 'Vue mensuelle'], ['tous', 'Tous les crédits']] as const).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    onClick={() => handleViewModeChange(mode)}
+                    aria-pressed={viewMode === mode && activeFilter === 'none'}
+                    className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-all duration-300 ${
+                      viewMode === mode && activeFilter === 'none'
+                        ? 'bg-white text-emerald-900 shadow'
+                        : 'text-emerald-50 hover:bg-white/10'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
+          </div>
+
+          <div className="mt-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <div>
+              <p className="text-sm text-emerald-100/80">
+                {viewMode === 'mois' ? 'Taux de recouvrement du mois' : 'Taux de recouvrement global'}
+              </p>
+              <p className="text-4xl font-bold">
+                <AnimatedNumber value={stats.tauxRecouvrement} decimals={1} /> %
+              </p>
+            </div>
+            <p className="text-sm tabular-nums text-emerald-100/80">
+              {formatDT(stats.montantPaye)} DT encaissés sur {formatDT(stats.totalMontant)} DT
+            </p>
+          </div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/30">
+            <div
+              className="cr-grow h-full rounded-full bg-emerald-300 transition-[width] duration-700"
+              style={{ width: `${Math.min(stats.tauxRecouvrement, 100)}%` }}
+            />
           </div>
         </div>
 
-        {/* Bouton d'exportation */}
-        <div className="flex justify-between items-center mb-4">
-          <div>
-            {(activeFilter === 'echeances' || activeFilter === 'retard') && (
-              <div className={`text-sm font-medium ${
-                activeFilter === 'echeances' ? 'text-yellow-700' : 'text-red-700'
-              }`}>
-                Filtre actif: {activeFilter === 'echeances' ? 'Échéances 7 jours' : 'Crédits en retard'}
-              </div>
-            )}
-          </div>
-          
-          <div className="flex space-x-2">
-            {selectedCreditIds.size > 0 && (
-              <button
-                onClick={generateImpayesPDF}
-                disabled={isGeneratingPdf}
-                className="flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors bg-red-600 text-white hover:bg-red-700 disabled:opacity-60"
-              >
-                <FileText className="w-4 h-4" />
-                <span>
-                  {isGeneratingPdf ? 'Génération...' : `État Impayés PDF (${selectedCreditIds.size})`}
+        {/* Indicateurs */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+          {statCards.map((card, i) => {
+            const Icon = card.icon;
+            const content = (
+              <>
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-sm text-slate-600">{card.label}</span>
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${card.tone}`}>
+                    <Icon className="h-4 w-4" />
+                  </span>
                 </span>
-              </button>
-            )}
-            {isHamza && selectedCreditIds.size > 0 && (
-              <button
-                onClick={handleBulkDeleteCredits}
-                className="flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors bg-red-700 text-white hover:bg-red-800"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>Supprimer ({selectedCreditIds.size})</span>
-              </button>
-            )}
+                <span className="mt-2 block text-lg font-bold text-slate-900 xl:text-xl">
+                  <AnimatedNumber value={card.montant} decimals={3} />
+                  <span className="ml-1 text-xs font-medium text-slate-500">DT</span>
+                </span>
+                <span className="mt-0.5 block text-xs text-slate-500">
+                  {card.nombre} crédit{card.nombre > 1 ? 's' : ''}
+                </span>
+              </>
+            );
+            return (
+              <div key={card.label} className="cr-rise" style={{ animationDelay: `${80 + i * 60}ms` }}>
+                {card.onClick ? (
+                  <button
+                    type="button"
+                    onClick={card.onClick}
+                    className={`cr-lift h-full w-full rounded-2xl border bg-white p-4 text-left ${
+                      card.active ? 'border-emerald-700 ring-1 ring-emerald-700' : 'border-slate-200'
+                    }`}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <div className="h-full rounded-2xl border border-slate-200 bg-white p-4">{content}</div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Barre d'actions */}
+        <div className="cr-rise flex flex-wrap items-center gap-2" style={{ animationDelay: '320ms' }}>
+          <button onClick={() => setIsEvolutionModalOpen(true)} className={toolButton} title="Analyse des 15 derniers jours">
+            <BarChart3 className="h-4 w-4 text-emerald-700" />
+            Évolution P/C
+          </button>
+          <button
+            onClick={() => setShowReportingRecouvrementModal(true)}
+            title="Consulter le reporting de recouvrement des crédits"
+            className={toolButton}
+          >
+            <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
+            Reporting recouvrement
+          </button>
+          <button
+            onClick={() => handleSync(false)}
+            disabled={syncing}
+            title="Synchroniser les crédits manquants depuis le rapport"
+            className={toolButton}
+          >
+            <RefreshCw className={`h-4 w-4 text-emerald-700 ${syncing ? 'animate-spin' : ''}`} />
+            {syncing ? 'Synchronisation...' : 'Synchroniser'}
+          </button>
+          {isHamza && (
             <button
-              onClick={exportToExcelSimple}
-              disabled={filteredCredits.length === 0 || isExporting}
-              className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
-                filteredCredits.length === 0 || isExporting
-                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  : 'bg-blue-600 text-white hover:bg-blue-700'
-              }`}
+              onClick={handleShowDuplicates}
+              disabled={loadingDuplicates}
+              title="Afficher les crédits doublons (même contrat + même echeanceV)"
+              className={toolButton}
             >
-              <Download className="w-4 h-4" />
-              <span>Export Simple (Test)</span>
+              <Copy className="h-4 w-4 text-emerald-700" />
+              {loadingDuplicates ? 'Recherche...' : 'Doublons'}
             </button>
-            
+          )}
+          {syncMsg && (
+            <span role="status" className="cr-fade rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-800">
+              {syncMsg}
+            </span>
+          )}
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
+            <button onClick={exportToExcelSimple} disabled={filteredCredits.length === 0 || isExporting} className={toolButton}>
+              <Download className="h-4 w-4 text-slate-500" />
+              Export simple (test)
+            </button>
             <button
               onClick={exportToExcel}
               disabled={filteredCredits.length === 0 || isExporting}
-              className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
-                filteredCredits.length === 0 || isExporting
-                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  : 'bg-green-600 text-white hover:bg-green-700'
-              }`}
+              className="flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-emerald-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isExporting ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span>Export...</span>
-                </>
-              ) : (
-                <>
-                  <Download className="w-4 h-4" />
-                  <span>Export Complet</span>
-                </>
-              )}
+              <Download className="h-4 w-4" />
+              {isExporting ? 'Export...' : 'Export Excel complet'}
             </button>
           </div>
         </div>
 
         {/* Bannière d'information pour les permissions */}
         {!isHamza && (
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-            <div className="flex items-center space-x-2">
-              <Clock className="w-5 h-5 text-blue-600" />
-              <p className="text-blue-700 text-sm">
-                <strong>Mode consultation uniquement :</strong> Seul Hamza peut modifier ou supprimer des crédits.
-              </p>
-            </div>
-          </div>
+          <p className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
+            <Clock className="h-4 w-4 shrink-0" />
+            <span><strong>Mode consultation :</strong> seul Hamza peut modifier ou supprimer des crédits.</span>
+          </p>
         )}
 
-
-
-        {/* Filtre calendrier — date d'échéance précise */}
-        <div className="flex flex-wrap items-center gap-3 mb-5 bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-200 rounded-xl px-4 py-3">
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center">
-              <Calendar className="w-4.5 h-4.5 text-indigo-600" />
-            </div>
-            <span className="text-sm font-semibold text-indigo-800 whitespace-nowrap">
-              Filtrer par date prévu de paiement :
-            </span>
-          </div>
-          <div className="flex items-center gap-2 flex-1 flex-wrap">
-            <input
-              type="date"
-              value={calendarDate}
-              onChange={(e) => handleCalendarDateChange(e.target.value)}
-              className="px-3 py-2 border border-indigo-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white shadow-sm cursor-pointer"
-            />
-            {calendarDate && (
-              <button
-                onClick={() => handleCalendarDateChange('')}
-                className="flex items-center gap-1.5 px-3 py-2 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 rounded-lg text-sm font-medium transition-colors"
-              >
-                <X className="w-3.5 h-3.5" />
-                Effacer
-              </button>
-            )}
-          </div>
-          {activeFilter === 'calendrier' && (
-            <div className="flex items-center gap-1.5 ml-auto flex-shrink-0">
-              <span className="px-3 py-1 bg-indigo-600 text-white rounded-full text-xs font-bold">
-                {filteredCredits.length} crédit{filteredCredits.length !== 1 ? 's' : ''} à échéance
-              </span>
-              {filteredCredits.length === 0 && (
-                <span className="text-xs text-indigo-500 italic">Aucun crédit non payé à cette date</span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Statistiques Détaillées */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div className="relative bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md p-4 pl-5 overflow-hidden transition-shadow">
-            <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-500" />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-500">
-                  {viewMode === 'mois' ? 'Crédits du Mois' : 'Total Crédits'}
-                </p>
-                <p className="text-xl font-bold text-slate-900 mt-1">{stats.totalCredits}</p>
-                <p className="text-sm text-blue-600 font-medium">{stats.totalMontant.toLocaleString('fr-FR')} DT</p>
-              </div>
-              <div className="w-11 h-11 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
-                <CreditCard className="w-5 h-5 text-blue-600" />
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="relative bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md p-4 pl-5 overflow-hidden cursor-pointer transition-shadow"
-            onClick={() => openStatsModal('payes')}
-          >
-            <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-emerald-500" />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-500">Montant Payé</p>
-                <p className="text-xl font-bold text-slate-900 mt-1">{stats.montantPaye.toLocaleString('fr-FR')} DT</p>
-                <p className="text-sm text-emerald-600 font-medium">{stats.payes} crédits</p>
-              </div>
-              <div className="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
-                <CheckCircle className="w-5 h-5 text-emerald-600" />
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="relative bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md p-4 pl-5 overflow-hidden cursor-pointer transition-shadow"
-            onClick={() => openStatsModal('nonPayes')}
-          >
-            <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-orange-500" />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-500">Montant Non Payé</p>
-                <p className="text-xl font-bold text-slate-900 mt-1">{stats.montantNonPaye.toLocaleString('fr-FR')} DT</p>
-                <p className="text-sm text-orange-600 font-medium">{stats.nonPayes} crédits</p>
-              </div>
-              <div className="w-11 h-11 rounded-xl bg-orange-50 flex items-center justify-center shrink-0">
-                <Clock className="w-5 h-5 text-orange-600" />
-              </div>
-            </div>
-          </div>
-
-          <div
-            className={`relative bg-white rounded-2xl shadow-sm hover:shadow-md p-4 pl-5 overflow-hidden cursor-pointer transition-shadow ${
-              activeFilter === 'echeances' ? 'ring-2 ring-purple-400' : 'border border-slate-100'
-            }`}
-            onClick={() => {
-              showDueIn7Days();
-              openStatsModal('echeances');
-            }}
-          >
-            <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-purple-500" />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-500">Échéances 7 jours</p>
-                <p className="text-xl font-bold text-slate-900 mt-1">{stats.montantDueIn7Days.toLocaleString('fr-FR')} DT</p>
-                <p className="text-sm text-purple-600 font-medium">{stats.creditsDueIn7Days} crédits</p>
-              </div>
-              <div className="w-11 h-11 rounded-xl bg-purple-50 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5 text-purple-600" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Taux de Recouvrement et Retards */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-cyan-900 rounded-2xl p-5 shadow-lg">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <div className="w-11 h-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-                  <TrendingUp className="w-5 h-5 text-cyan-300" />
-                </div>
-                <div>
-                  <h3 className="text-base font-semibold text-white">
-                    {viewMode === 'mois' ? 'Taux de Recouvrement Mois' : 'Taux de Recouvrement Global'}
-                  </h3>
-                  <p className="text-cyan-200/80 text-sm">Pourcentage du montant total récupéré</p>
-                </div>
-              </div>
-              <div className="text-right shrink-0">
-                <p className="text-3xl font-bold text-white">{stats.tauxRecouvrement.toFixed(1)}%</p>
-                <p className="text-cyan-200/80 text-xs">
-                  {stats.montantPaye.toLocaleString('fr-FR')} / {stats.totalMontant.toLocaleString('fr-FR')} DT
-                </p>
-              </div>
-            </div>
-            <div className="mt-4 w-full bg-white/10 rounded-full h-2">
-              <div
-                className="bg-gradient-to-r from-cyan-400 to-emerald-400 h-2 rounded-full transition-all duration-500"
-                style={{ width: `${Math.min(stats.tauxRecouvrement, 100)}%` }}
-              ></div>
-            </div>
-          </div>
-
-          <div
-            className={`relative bg-white rounded-2xl shadow-sm hover:shadow-md p-5 pl-6 overflow-hidden cursor-pointer transition-shadow ${
-              activeFilter === 'retard' ? 'ring-2 ring-red-400' : 'border border-slate-100'
-            }`}
-            onClick={() => {
-              showOverdueCredits();
-              openStatsModal('retard');
-            }}
-          >
-            <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-red-500" />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-500">Crédits en Retard</p>
-                <p className="text-2xl font-bold text-slate-900 mt-1">{stats.montantOverdue.toLocaleString('fr-FR')} DT</p>
-                <p className="text-sm text-red-600 font-medium">{stats.overdueCredits} crédits</p>
-              </div>
-              <div className="w-11 h-11 rounded-xl bg-red-50 flex items-center justify-center shrink-0">
-                <XCircle className="w-5 h-5 text-red-600" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Bouton Evolution P/C */}
-        <div className="mb-6">
-          <button
-            onClick={() => setIsEvolutionModalOpen(true)}
-            className="w-full bg-gradient-to-r from-indigo-600 via-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-semibold py-4 px-6 rounded-2xl shadow-lg shadow-indigo-200 hover:shadow-xl transition-all duration-300 flex items-center justify-center space-x-3"
-          >
-            <BarChart3 className="w-6 h-6" />
-            <span className="text-lg">Evolution P/C - Analyse 15 Derniers Jours</span>
-          </button>
-        </div>
-
         {/* Section: Crédits Payés par Période */}
-        <div className="mb-6 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-5">
+        <div className="cr-rise rounded-2xl border border-slate-200 bg-white p-4" style={{ animationDelay: '350ms' }}>
           <div className="flex items-center gap-2 mb-4">
-            <CheckCircle className="w-5 h-5 text-green-600" />
-            <h3 className="text-base font-bold text-green-900">Crédits Payés — Par Période</h3>
+            <CheckCircle className="h-4 w-4 text-emerald-700" />
+            <h3 className="font-semibold text-slate-800">Crédits payés par période</h3>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 mb-4">
-            <span className="text-sm text-green-700 font-medium whitespace-nowrap">Du</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm text-slate-600 whitespace-nowrap">Du</span>
             <input
               type="date"
               value={paidRangeFrom}
               onChange={e => { setPaidRangeFrom(e.target.value); setShowPaidDetails(false); }}
-              className="px-3 py-1.5 border border-green-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 bg-white shadow-sm"
+              className={fieldClass}
             />
-            <span className="text-sm text-green-700 font-medium whitespace-nowrap">au</span>
+            <span className="text-sm text-slate-600 whitespace-nowrap">au</span>
             <input
               type="date"
               value={paidRangeTo}
               onChange={e => { setPaidRangeTo(e.target.value); setShowPaidDetails(false); }}
-              className="px-3 py-1.5 border border-green-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 bg-white shadow-sm"
+              className={fieldClass}
             />
             {(paidRangeFrom || paidRangeTo) && (
               <button
@@ -1359,7 +1014,7 @@ const CreditsList: React.FC = () => {
 
           {(paidRangeFrom || paidRangeTo) && (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+              <div className="cr-fade mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
                 <div className="bg-white rounded-xl p-3 shadow-sm border border-green-100 text-center">
                   <p className="text-3xl font-bold text-green-700">{paidInRange.length}</p>
                   <p className="text-xs text-gray-500 font-medium mt-1">Crédits payés</p>
@@ -1460,185 +1115,188 @@ const CreditsList: React.FC = () => {
           )}
         </div>
 
-        {/* Filtres (masqués quand un filtre spécial est actif) */}
-        {activeFilter === 'none' && (
-          <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 mb-6">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center">
-                <Filter className="w-4 h-4 text-indigo-600" />
-              </div>
-              <h3 className="text-base font-semibold text-slate-800">Filtres</h3>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-              {viewMode === 'mois' && (
-                <input
-                  type="month"
-                  name="mois"
-                  value={filters.mois}
-                  onChange={handleFilterChange}
-                  className="p-2 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow"
-                />
-              )}
-
-              <input
-                type="text"
-                name="nomClient"
-                value={filters.nomClient}
-                onChange={handleFilterChange}
-                placeholder="Nom du client ou N° contrat..."
-                className="p-2 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow"
-              />
-
-              <select
-                name="statut"
-                value={filters.statut}
-                onChange={handleFilterChange}
-                className="p-2 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow"
-              >
-                <option value="all">Tous les statuts</option>
-                <option value="Non payé">Non payé</option>
-                <option value="Payé">Payé</option>
-                <option value="Payé partiellement">Payé partiellement</option>
-                <option value="Payé en total">Payé en total</option>
-                <option value="En retard">En retard</option>
-              </select>
-
-              <select
-                name="branche"
-                value={filters.branche}
-                onChange={handleFilterChange}
-                className="p-2 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow"
-              >
-                <option value="all">Toutes les branches</option>
-                <option value="Auto">Auto</option>
-                <option value="Vie">Vie</option>
-                <option value="Santé">Santé</option>
-                <option value="IRDS">IRDS</option>
-              </select>
-
-              <select
-                name="createdBy"
-                value={filters.createdBy}
-                onChange={handleFilterChange}
-                className="p-2 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow"
-              >
-                <option value="all">Tous les utilisateurs</option>
-                {uniqueUsers.map(user => (
-                  <option key={user} value={user}>{user}</option>
-                ))}
-              </select>
-
+        {/* Filtres */}
+        <div className="cr-rise rounded-2xl border border-slate-200 bg-white p-4" style={{ animationDelay: '380ms' }}>
+          <div className="flex flex-wrap items-center gap-3">
+            <h3 className="flex items-center gap-2 font-semibold text-slate-800">
+              <Filter className="h-4 w-4 text-emerald-700" />
+              Filtres
+            </h3>
+            <label className="ml-auto flex flex-wrap items-center gap-2 text-sm text-slate-600">
+              <Calendar className="h-4 w-4 text-slate-400" />
+              Date prévue de paiement
               <input
                 type="date"
-                name="dateFrom"
-                value={filters.dateFrom}
-                onChange={handleFilterChange}
-                className="p-2 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow"
-                placeholder="Date début"
+                value={calendarDate}
+                onChange={(e) => handleCalendarDateChange(e.target.value)}
+                className={fieldClass}
               />
-
-              <input
-                type="date"
-                name="dateTo"
-                value={filters.dateTo}
-                onChange={handleFilterChange}
-                className="p-2 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow"
-                placeholder="Date fin"
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Indicateur de filtre actif */}
-        {(activeFilter === 'echeances' || activeFilter === 'retard') && (
-          <div className={`rounded-lg p-4 mb-6 ${
-            activeFilter === 'echeances' ? 'bg-yellow-50 border border-yellow-200' : 'bg-red-50 border border-red-200'
-          }`}>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                {activeFilter === 'echeances' ? (
-                  <>
-                    <AlertTriangle className="w-5 h-5 text-yellow-600" />
-                    <p className="text-yellow-700 font-medium">
-                      Affichage des crédits avec échéance dans les 7 prochains jours
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <XCircle className="w-5 h-5 text-red-600" />
-                    <p className="text-red-700 font-medium">
-                      Affichage des crédits en retard de paiement
-                    </p>
-                  </>
-                )}
-              </div>
+            </label>
+            {calendarDate && (
               <button
-                onClick={clearFilters}
-                className="text-sm text-gray-600 hover:text-gray-800 underline"
+                onClick={() => handleCalendarDateChange('')}
+                className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100"
               >
-                Effacer le filtre
+                <X className="h-3.5 w-3.5" />
+                Effacer
+              </button>
+            )}
+          </div>
+
+          {/* Masqués quand un filtre spécial est actif */}
+          {activeFilter === 'none' && (
+            <div className="cr-fade mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className={labelClass}>
+                Client ou n° contrat
+                <span className="relative block">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    name="nomClient"
+                    value={filters.nomClient}
+                    onChange={handleFilterChange}
+                    placeholder="Rechercher..."
+                    className={`${fieldClass} w-full pl-9`}
+                  />
+                </span>
+              </label>
+              {viewMode === 'mois' && (
+                <label className={labelClass}>
+                  Mois
+                  <input type="month" name="mois" value={filters.mois} onChange={handleFilterChange} className={fieldClass} />
+                </label>
+              )}
+              <label className={labelClass}>
+                Statut
+                <select name="statut" value={filters.statut} onChange={handleFilterChange} className={fieldClass}>
+                  <option value="all">Tous les statuts</option>
+                  <option value="Non payé">Non payé</option>
+                  <option value="Payé">Payé</option>
+                  <option value="Payé partiellement">Payé partiellement</option>
+                  <option value="Payé en total">Payé en total</option>
+                  <option value="En retard">En retard</option>
+                </select>
+              </label>
+              <label className={labelClass}>
+                Branche
+                <select name="branche" value={filters.branche} onChange={handleFilterChange} className={fieldClass}>
+                  <option value="all">Toutes les branches</option>
+                  <option value="Auto">Auto</option>
+                  <option value="Vie">Vie</option>
+                  <option value="Santé">Santé</option>
+                  <option value="IRDS">IRDS</option>
+                </select>
+              </label>
+              <label className={labelClass}>
+                Créé par
+                <select name="createdBy" value={filters.createdBy} onChange={handleFilterChange} className={fieldClass}>
+                  <option value="all">Tous les utilisateurs</option>
+                  {uniqueUsers.map(user => (
+                    <option key={user} value={user}>{user}</option>
+                  ))}
+                </select>
+              </label>
+              <label className={labelClass}>
+                Crédit créé du
+                <input type="date" name="dateFrom" value={filters.dateFrom} onChange={handleFilterChange} className={fieldClass} />
+              </label>
+              <label className={labelClass}>
+                au
+                <input type="date" name="dateTo" value={filters.dateTo} onChange={handleFilterChange} className={fieldClass} />
+              </label>
+            </div>
+          )}
+        </div>
+
+        {/* Actions sur la sélection */}
+        {selectedImpayes.length > 0 && (
+          <div className="cr-pop sticky top-2 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-slate-900 px-4 py-3 text-white shadow-xl">
+            <p className="text-sm">
+              <strong className="tabular-nums">{selectedImpayes.length}</strong> impayé{selectedImpayes.length > 1 ? 's' : ''} sélectionné{selectedImpayes.length > 1 ? 's' : ''}
+              <span className="ml-3 font-semibold tabular-nums text-red-300">
+                {formatDT(selectedImpayes.reduce((s, c) => s + (c.solde || 0), 0))} DT
+              </span>
+            </p>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setSelectedCreditIds(new Set())}
+                className="rounded-xl px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10"
+              >
+                Désélectionner
+              </button>
+              {isHamza && (
+                <button
+                  onClick={handleBulkDeleteCredits}
+                  className="flex items-center gap-2 rounded-xl border border-red-400/50 px-3.5 py-2 text-sm font-semibold text-red-200 transition-colors hover:bg-red-500/20"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Supprimer ({selectedCreditIds.size})
+                </button>
+              )}
+              <button
+                onClick={() => setImpayesCredits(selectedImpayes)}
+                className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-emerald-500 active:scale-[0.98]"
+              >
+                <FileText className="h-4 w-4" />
+                État impayés PDF ({selectedImpayes.length})
               </button>
             </div>
           </div>
         )}
 
         {/* Liste des crédits */}
-        <div id="credits-table" className="overflow-x-auto rounded-2xl border border-slate-100 mt-2 w-full shadow-sm bg-white">
-          <table className="divide-y divide-gray-200 text-sm" style={{ tableLayout: 'fixed', minWidth: '1350px', width: '100%' }}>
+        <div id="credits-table" className="cr-rise max-h-[75vh] w-full scroll-mt-20 overflow-auto rounded-2xl border border-slate-200 bg-white" style={{ animationDelay: '440ms' }}>
+          <table className="text-sm" style={{ tableLayout: 'fixed', minWidth: isHamza ? '1474px' : '1380px', width: '100%' }}>
             <colgroup>
-              <col style={{ width: '35px' }} />   {/* Checkbox */}
-              <col style={{ width: '120px' }} />  {/* N° Contrat */}
-              <col style={{ width: '180px' }} />  {/* Assuré */}
-              <col style={{ width: '70px' }} />   {/* Branche */}
-              <col style={{ width: '90px' }} />   {/* Prime */}
-              <col style={{ width: '90px' }} />   {/* Crédit */}
-              <col style={{ width: '90px' }} />   {/* Paiement */}
-              <col style={{ width: '110px' }} />  {/* Solde */}
-              <col style={{ width: '95px' }} />   {/* Date Crédit */}
-              <col style={{ width: '130px' }} />  {/* Date Prévu de Paiement */}
-              <col style={{ width: '100px' }} />  {/* Statut */}
-              <col style={{ width: '95px' }} />   {/* Paiement Effectif */}
-              <col style={{ width: '80px' }} />   {/* Créé par */}
-              {isHamza && <col style={{ width: '70px' }} />}  {/* Actions */}
+              <col style={{ width: '44px' }} />
+              <col style={{ width: '125px' }} />
+              <col style={{ width: '180px' }} />
+              <col style={{ width: '75px' }} />
+              <col style={{ width: '90px' }} />
+              <col style={{ width: '90px' }} />
+              <col style={{ width: '90px' }} />
+              <col style={{ width: '115px' }} />
+              <col style={{ width: '90px' }} />
+              <col style={{ width: '155px' }} />
+              <col style={{ width: '145px' }} />
+              <col style={{ width: '95px' }} />
+              <col style={{ width: '85px' }} />
+              {isHamza && <col style={{ width: '95px' }} />}
             </colgroup>
-            <thead className="bg-slate-50">
+            <thead>
               <tr>
-                <th className="px-2 py-2.5 text-center text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                <th className={`${thClass} text-center`}>
                   <input
                     type="checkbox"
                     title="Tout sélectionner (impayés)"
+                    aria-label="Tout sélectionner (impayés)"
                     onChange={toggleSelectAll}
                     checked={
                       filteredCredits.filter(c => c.statut !== 'Payé' && c.statut !== 'Payé en total').length > 0 &&
                       filteredCredits.filter(c => c.statut !== 'Payé' && c.statut !== 'Payé en total').every(c => selectedCreditIds.has(c.id))
                     }
-                    className="w-3.5 h-3.5 cursor-pointer"
+                    className="h-4 w-4 cursor-pointer accent-emerald-700"
                   />
                 </th>
-                <th className="px-2 py-2.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide">N° Contrat</th>
-                <th className="px-2 py-2.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide">Assuré</th>
-                <th className="px-2 py-2.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide">Branche</th>
-                <th className="px-2 py-2.5 text-right text-xs font-semibold text-gray-600 uppercase tracking-wide">Prime</th>
-                <th className="px-2 py-2.5 text-right text-xs font-semibold text-gray-600 uppercase tracking-wide">Crédit</th>
-                <th className="px-2 py-2.5 text-right text-xs font-semibold text-gray-600 uppercase tracking-wide">Paiem.</th>
-                <th className="px-2 py-2.5 text-right text-xs font-semibold text-gray-600 uppercase tracking-wide">Solde</th>
-                <th className="px-2 py-2.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide">Dt Crédit</th>
-                <th className="px-2 py-2.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide">Date Prévu de Paiement</th>
-                <th className="px-2 py-2.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide">Statut</th>
-                <th className="px-2 py-2.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide">Dt Paiement</th>
-                <th className="px-2 py-2.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide">Créé par</th>
-                {isHamza && <th className="px-2 py-2.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide">Actions</th>}
+                <th className={`${thClass} text-left`}>N° contrat</th>
+                <th className={`${thClass} text-left`}>Assuré</th>
+                <th className={`${thClass} text-left`}>Branche</th>
+                <th className={`${thClass} text-right`}>Prime</th>
+                <th className={`${thClass} text-right`}>Crédit</th>
+                <th className={`${thClass} text-right`}>Payé</th>
+                <th className={`${thClass} text-right`}>Solde</th>
+                <th className={`${thClass} text-left`}>Créé le</th>
+                <th className={`${thClass} text-left`}>Paiement prévu</th>
+                <th className={`${thClass} text-left`}>Statut</th>
+                <th className={`${thClass} text-left`}>Payé le</th>
+                <th className={`${thClass} text-left`}>Créé par</th>
+                {isHamza && <th className={`${thClass} right-0 z-20 text-left`}>Actions</th>}
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-100">
-              {filteredCredits.map((credit) => {
+            <tbody>
+              {filteredCredits.map((credit, index) => {
                 const isPaid = credit.statut === 'Payé' || credit.statut === 'Payé en total';
-                const isPartial = credit.statut === 'Payé partiellement';
-                const rowBg = isPaid
-                  ? 'bg-green-50 hover:bg-green-100'
-                  : isPartial
-                  ? 'bg-yellow-100 hover:bg-yellow-200'
-                  : 'bg-red-50 hover:bg-red-100';
+                const isSelected = selectedCreditIds.has(credit.id);
                 const todayMidnight = (() => { const d = new Date(); d.setHours(0,0,0,0); return d; })();
                 const isOverdue = !isPaid && !!credit.date_paiement_prevue && (() => {
                   const due = new Date(credit.date_paiement_prevue);
@@ -1655,125 +1313,134 @@ const CreditsList: React.FC = () => {
                 return (
                 <tr
                   key={credit.id}
-                  className={`transition-colors ${rowBg} ${!isPaid ? 'cursor-pointer' : 'cursor-default'}`}
+                  className={`group border-b border-slate-100 transition-colors duration-200 ${index < 20 ? 'cr-rise' : ''} ${
+                    isSelected ? 'bg-emerald-50 hover:bg-emerald-100' : 'hover:bg-slate-50'
+                  } ${!isPaid ? 'cursor-pointer' : 'cursor-default'}`}
+                  style={index < 20 ? { animationDelay: `${index * 25}ms` } : undefined}
                   onClick={() => { if (!isPaid) setSelectedCreditForPayment(credit); }}
                   onMouseEnter={(e) => {
                     setHoveredCredit(credit);
                     const rect = e.currentTarget.getBoundingClientRect();
-                    setTooltipPosition({ x: rect.left + rect.width / 2, y: rect.top - 10 });
+                    // Au-dessus de la ligne si la place le permet, sinon du côté le plus dégagé
+                    const below = rect.top < 440 && window.innerHeight - rect.bottom > rect.top;
+                    setTooltipPosition({ x: window.innerWidth / 2, y: below ? rect.bottom + 10 : rect.top - 10, below });
                   }}
                   onMouseLeave={() => setHoveredCredit(null)}
                 >
-                  <td className="px-2 py-2.5 text-center overflow-hidden" onClick={e => e.stopPropagation()}>
+                  <td className="px-2 py-3 text-center" onClick={e => e.stopPropagation()}>
                     {!isPaid && (
                       <input
                         type="checkbox"
-                        checked={selectedCreditIds.has(credit.id)}
+                        aria-label={`Sélectionner le crédit ${credit.numero_contrat}`}
+                        checked={isSelected}
                         onChange={() => toggleSelectCredit(credit.id)}
-                        className="w-3.5 h-3.5 cursor-pointer accent-red-600"
+                        className="h-4 w-4 cursor-pointer accent-emerald-700"
                       />
                     )}
                   </td>
-                  <td className="px-2 py-2.5 font-medium text-gray-900 truncate" title={credit.numero_contrat}>
+                  <td className="truncate px-2 py-3 font-medium tabular-nums text-slate-900" title={credit.numero_contrat}>
                     {credit.numero_contrat}
                   </td>
-                  <td className="px-2 py-2.5 text-gray-900 truncate" title={credit.assure}>
+                  <td className="truncate px-2 py-3 font-medium text-slate-800" title={credit.assure}>
                     {credit.assure}
                   </td>
-                  <td className="px-2 py-2.5 truncate">
-                    <span className="px-1.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
-                      {credit.branche}
-                    </span>
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-gray-700 tabular-nums whitespace-nowrap overflow-hidden">
+                  <td className="truncate px-2 py-3 text-slate-600">{credit.branche}</td>
+                  <td className="overflow-hidden whitespace-nowrap px-2 py-3 text-right tabular-nums text-slate-600">
                     {(credit.prime || 0).toLocaleString('fr-FR')}
                   </td>
-                  <td className="px-2 py-2.5 text-right font-semibold text-blue-700 tabular-nums whitespace-nowrap overflow-hidden">
+                  <td className="overflow-hidden whitespace-nowrap px-2 py-3 text-right font-semibold tabular-nums text-slate-900">
                     {(credit.montant_credit || 0).toLocaleString('fr-FR')}
                   </td>
-                  <td className="px-2 py-2.5 text-right text-gray-700 tabular-nums whitespace-nowrap overflow-hidden">
+                  <td className={`overflow-hidden whitespace-nowrap px-2 py-3 text-right tabular-nums ${credit.paiement > 0 ? 'font-medium text-emerald-700' : 'text-slate-400'}`}>
                     {(credit.paiement || 0).toLocaleString('fr-FR')}
                   </td>
-                  <td className="px-2 py-2.5 text-right tabular-nums whitespace-nowrap overflow-hidden">
-                    {(credit.solde !== null && credit.solde !== undefined && credit.solde !== 0) ? (
-                      <div className="flex items-center justify-end gap-1">
-                        <span className={`font-bold text-xs ${credit.solde > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                  <td className="overflow-hidden whitespace-nowrap px-2 py-3 text-right tabular-nums">
+                    {credit.solde ? (
+                      <div className="flex items-center justify-end gap-1.5">
+                        <span className={`font-bold ${credit.solde > 0 ? 'text-red-700' : 'text-emerald-700'}`}>
                           {credit.solde.toLocaleString('fr-FR')}
                         </span>
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); setSelectedCreditForSMS(credit); }}
-                          className="p-0.5 rounded-full bg-blue-100 hover:bg-blue-200 text-blue-600 hover:text-blue-700 transition-all flex-shrink-0"
+                          className="shrink-0 rounded-md p-1 text-slate-400 transition-colors hover:bg-sky-100 hover:text-sky-700"
                           title="Envoyer un SMS de rappel"
+                          aria-label="Envoyer un SMS de rappel"
                         >
-                          <MessageSquare className="w-3 h-3" />
+                          <MessageSquare className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     ) : (
-                      <span className="font-semibold text-xs text-gray-400">
-                        {(credit.solde || 0).toLocaleString('fr-FR')}
-                      </span>
+                      <span className="text-slate-400">0</span>
                     )}
                   </td>
-                  <td className="px-2 py-2.5 text-gray-700 whitespace-nowrap overflow-hidden text-xs">
+                  <td className="overflow-hidden whitespace-nowrap px-2 py-3 text-xs text-slate-600">
                     {credit.date_credit ? new Date(credit.date_credit).toLocaleDateString('fr-FR') : '-'}
                   </td>
-                  <td className="px-2 py-2.5 overflow-hidden">
+                  <td className="overflow-hidden px-2 py-3 text-xs">
                     {credit.date_paiement_prevue ? (
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`text-xs whitespace-nowrap ${
-                          isOverdue ? 'font-semibold text-red-700' :
-                          isDueSoon ? 'font-semibold text-yellow-700' :
-                          'text-gray-700'
-                        }`}>
-                          {new Date(credit.date_paiement_prevue).toLocaleDateString('fr-FR')}
-                        </span>
-                        {isOverdue && <span className="neon-overdue-badge">⚠ RETARD</span>}
-                        {isDueSoon && <span className="neon-due-soon-badge">⏰ PROCHE</span>}
+                      <div className={`flex items-center gap-2 whitespace-nowrap ${
+                        isOverdue ? 'font-semibold text-red-700' :
+                        isDueSoon ? 'font-semibold text-amber-700' :
+                        'text-slate-600'
+                      }`}>
+                        {new Date(credit.date_paiement_prevue).toLocaleDateString('fr-FR')}
+                        {(isOverdue || isDueSoon) && (
+                          <span className="flex items-center gap-1.5">
+                            <span className="cr-dot" />
+                            {isOverdue ? 'Retard' : 'Proche'}
+                          </span>
+                        )}
                       </div>
-                    ) : <span className="text-xs text-gray-400">-</span>}
+                    ) : <span className="text-slate-400">-</span>}
                   </td>
-                  <td className="px-2 py-2.5 overflow-hidden">
-                    <div className="flex items-center gap-1">
+                  <td className="overflow-hidden px-2 py-3">
+                    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 pl-1 pr-2 text-xs font-medium ${getStatusColor(credit.statut)}`}>
                       {getStatusIcon(credit.statut)}
-                      <span className={`px-1.5 py-0.5 text-[10px] font-semibold rounded-full whitespace-nowrap ${getStatusColor(credit.statut)}`}>
-                        {credit.statut}
-                      </span>
-                    </div>
+                      {credit.statut}
+                    </span>
                   </td>
-                  <td className="px-2 py-2.5 text-gray-700 whitespace-nowrap overflow-hidden text-xs">
+                  <td className="overflow-hidden whitespace-nowrap px-2 py-3 text-xs text-slate-600">
                     {credit.date_paiement_effectif ? new Date(credit.date_paiement_effectif).toLocaleDateString('fr-FR') : '-'}
                   </td>
-                  <td className="px-2 py-2.5 text-gray-700 truncate text-xs" title={credit.cree_par}>
+                  <td className="truncate px-2 py-3 text-xs text-slate-600" title={credit.cree_par}>
                     {credit.cree_par}
                   </td>
                   {isHamza && (
-                    <td className="px-2 py-2.5 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                    <td
+                      className={`sticky right-0 border-l border-slate-100 px-2 py-3 transition-colors duration-200 ${
+                        isSelected ? 'bg-emerald-50 group-hover:bg-emerald-100' : 'bg-white group-hover:bg-slate-50'
+                      }`}
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="flex items-center gap-0.5">
-                        {credit.statut !== 'Payé' && credit.statut !== 'Payé en total' && (
+                        {!isPaid && (
                           <button
                             onClick={() => handleStatusUpdate(credit.id, 'Payé')}
-                            className="p-1 rounded text-green-600 hover:text-green-800 hover:bg-green-100 transition-colors"
+                            className="rounded-md p-1 text-emerald-600 transition-colors hover:bg-emerald-100 hover:text-emerald-800"
                             title="Marquer comme payé"
+                            aria-label="Marquer comme payé"
                           >
-                            <CheckCircle className="w-3.5 h-3.5" />
+                            <CheckCircle className="h-4 w-4" />
                           </button>
                         )}
                         {credit.statut === 'Non payé' && (
                           <button
                             onClick={() => handleStatusUpdate(credit.id, 'En retard')}
-                            className="p-1 rounded text-orange-500 hover:text-orange-700 hover:bg-orange-100 transition-colors"
+                            className="rounded-md p-1 text-orange-500 transition-colors hover:bg-orange-100 hover:text-orange-700"
                             title="Marquer en retard"
+                            aria-label="Marquer en retard"
                           >
-                            <XCircle className="w-3.5 h-3.5" />
+                            <XCircle className="h-4 w-4" />
                           </button>
                         )}
                         <button
                           onClick={(e) => { e.stopPropagation(); handleDeleteCredit(credit.id, credit.assure); }}
-                          className="p-1 rounded text-red-500 hover:text-red-700 hover:bg-red-100 transition-colors"
+                          className="rounded-md p-1 text-red-500 transition-colors hover:bg-red-100 hover:text-red-700"
                           title="Supprimer ce crédit"
+                          aria-label="Supprimer ce crédit"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </td>
@@ -1785,11 +1452,14 @@ const CreditsList: React.FC = () => {
           </table>
 
           {filteredCredits.length === 0 && (
-            <div className="text-center py-8 text-gray-500">
+            <div className="cr-fade flex flex-col items-center px-4 py-14 text-center text-slate-500">
+              <Search className="mb-3 h-8 w-8 text-slate-300" />
               {activeFilter === 'echeances'
                 ? 'Aucun crédit avec échéance dans les 7 prochains jours'
                 : activeFilter === 'retard'
                 ? 'Aucun crédit en retard'
+                : activeFilter === 'calendrier'
+                ? 'Aucun crédit non payé à cette date'
                 : 'Aucun crédit trouvé avec les filtres sélectionnés'}
             </div>
           )}
@@ -1797,17 +1467,17 @@ const CreditsList: React.FC = () => {
 
         {hoveredCredit && (
           <div
-            className="fixed z-50 bg-white border-2 border-blue-500 shadow-2xl rounded-lg p-6 max-w-md"
+            className="cr-fade fixed z-50 w-96 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
             style={{
               left: `${tooltipPosition.x}px`,
               top: `${tooltipPosition.y}px`,
-              transform: 'translate(-50%, -100%)',
+              transform: tooltipPosition.below ? 'translateX(-50%)' : 'translate(-50%, -100%)',
               pointerEvents: 'none'
             }}
           >
             <div className="space-y-3">
               <div className="border-b border-gray-200 pb-2">
-                <h3 className="text-lg font-bold text-blue-900">Détails du Crédit</h3>
+                <h3 className="text-lg font-bold text-slate-900">Détails du crédit</h3>
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-sm">
@@ -1930,6 +1600,10 @@ const CreditsList: React.FC = () => {
 
         {showReportingRecouvrementModal && (
           <ReportingRecouvrementModal onClose={() => setShowReportingRecouvrementModal(false)} />
+        )}
+
+        {impayesCredits && (
+          <ImpayesPdfModal credits={impayesCredits} onClose={() => setImpayesCredits(null)} />
         )}
 
         {/* Doublons Modal - Hamza only */}
