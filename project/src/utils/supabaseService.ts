@@ -2774,7 +2774,9 @@ export const syncMissingCredits = async (): Promise<number> => {
     const { data: rapportCredits, error: rapportError } = await supabase
       .from('rapport')
       .select('numero_contrat, prime, assure, branche, montant_credit, date_paiement_prevue, cree_par, type_paiement, created_at, echeance, date_operation')
-      .or('type_paiement.eq.Crédit,type_paiement.eq.Credit,type_paiement.ilike.cr%dit');
+      .or('type_paiement.eq.Crédit,type_paiement.eq.Credit,type_paiement.ilike.cr%dit')
+      // Limite volontaire : lire tout l'historique ici recréerait d'anciens crédits en masse au démarrage
+      .limit(1000);
 
     if (rapportError) {
       console.error('❌ syncMissingCredits: erreur lecture rapport:', rapportError);

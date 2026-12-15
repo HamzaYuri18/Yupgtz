@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { fetchAllPages } from './fetchAllPages'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || ''
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
@@ -15,7 +16,7 @@ Veuillez vérifier votre fichier .env et vous assurer que ces variables sont cor
   throw new Error('Configuration Supabase invalide: Variables d\'environnement manquantes')
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: fetchAllPages } })
 
 export type Database = {
   public: {

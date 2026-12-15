@@ -10,7 +10,7 @@ import {
   sumTransactions,
   type TransactionPdfRow
 } from '../utils/transactionsPdf';
-import type { ContractTrace, SearchMode, SearchOutcome } from '../utils/transactionSearch';
+import type { SearchMode, SearchOutcome } from '../utils/transactionSearch';
 import './credits.css';
 
 export type SearchType = SearchMode;
@@ -22,8 +22,6 @@ export interface SearchTransaction extends TransactionPdfRow {
   prime_avant_retour?: number | null;
   numero_sinistre?: string | null;
   numero_attestation?: string | null;
-  /** Table d'origine lorsque le contrat est absent du rapport. */
-  origine?: string;
 }
 
 interface TransactionSearchModalProps<T extends SearchTransaction> {
@@ -41,7 +39,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
   const [searchType, setSearchType] = useState<SearchType>('assure');
   const [term, setTerm] = useState('');
   const [results, setResults] = useState<T[] | null>(null);
-  const [traces, setTraces] = useState<ContractTrace[]>([]);
+  const [parcourues, setParcourues] = useState(0);
   const [critere, setCritere] = useState('');
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [openRows, setOpenRows] = useState<Set<number>>(new Set());
@@ -76,13 +74,11 @@ const TransactionSearchModal = <T extends SearchTransaction>({
     setSearching(true);
     setNotice(null);
     try {
-      const { rows: data, mode, approche, traces: found, indisponibles } = await onSearch(searchType, value);
-      if (indisponibles.length) {
-        setNotice({ ok: false, text: `Résultat peut-être incomplet, lecture impossible : ${indisponibles.join(', ')}.` });
-      } else if (approche) {
+      const { rows: data, mode, approche, parcourues: total } = await onSearch(searchType, value);
+      if (approche) {
         setNotice({ ok: false, text: 'Numéro exact introuvable. Voici les contrats dont le numéro est presque identique, à vérifier.' });
       }
-      setTraces(found);
+      setParcourues(total);
       setSearchType(mode);
       setResults(data);
       setSelected(new Set(data.map(t => t.id)));
@@ -138,7 +134,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
     ['N° attestation', t.numero_attestation || '-'],
     ...(t.retour_type ? [['Retour', t.retour_type], ['Prime avant retour', t.prime_avant_retour ? `${formatDT(t.prime_avant_retour)} DT` : '-']] as [string, string][] : []),
     ...(t.numero_sinistre ? [['N° sinistre', t.numero_sinistre]] as [string, string][] : []),
-    t.origine ? ['Origine', `${t.origine} (absent du rapport)`] : ['Référence', `#${t.id}`]
+    ['Référence', `#${t.id}`]
   ];
 
   const secondary = 'flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
@@ -223,26 +219,6 @@ const TransactionSearchModal = <T extends SearchTransaction>({
                 <div key={i} className="h-10 animate-pulse rounded-lg bg-slate-100" style={{ animationDelay: `${i * 80}ms` }} />
               ))}
             </div>
-          ) : rows.length === 0 && traces.length > 0 ? (
-            <div className="cr-fade p-5 sm:p-6">
-              <h4 className="font-semibold text-slate-900">Aucun encaissement, mais le contrat existe dans l’application</h4>
-              <p className="mt-1 text-sm text-slate-600">{critere}. Ces lignes ne sont pas des transactions : elles ne figurent pas dans le PDF.</p>
-              <ul className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200">
-                {traces.map((t, i) => (
-                  <li key={i} className="cr-rise flex flex-wrap items-start justify-between gap-x-6 gap-y-1 px-4 py-3" style={{ animationDelay: `${Math.min(i, 15) * 25}ms` }}>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-slate-900">{t.origine}</p>
-                      <p className="text-sm text-slate-700">{t.numero_contrat}{t.assure && `, ${t.assure}`}</p>
-                      {t.detail && <p className="text-sm text-slate-500">{t.detail}</p>}
-                    </div>
-                    <div className="text-sm sm:text-right">
-                      {t.montant != null && <p className="font-semibold tabular-nums text-slate-900">{formatDT(Number(t.montant))} DT</p>}
-                      <p className="text-slate-500">{t.libelleDate} : {formatDateFr(t.date)}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
           ) : rows.length === 0 ? (
             <div className="cr-fade flex flex-col items-center px-6 py-16 text-center text-slate-500">
               <Search className="mb-3 h-9 w-9 text-slate-300" />
@@ -250,7 +226,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
                 ? (
                   <>
                     <p>Aucune transaction trouvée pour <strong className="text-slate-700">{critere}</strong>.</p>
-                    <p className="mt-1 text-sm">Ni les encaissements, ni les termes importés, avenants, prolongations, ristournes, chèques et suppressions ne contiennent cette recherche.</p>
+                    <p className="mt-1 text-sm">{parcourues.toLocaleString('fr-FR')} lignes de la table rapport ont été vérifiées.</p>
                   </>
                 )
                 : <p>Saisissez un nom d’assuré ou un numéro de contrat pour afficher ses transactions.</p>}

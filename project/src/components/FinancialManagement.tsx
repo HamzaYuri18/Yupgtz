@@ -1423,7 +1423,9 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
       const { data: rapportRistournes, error: rapportError } = await supabase
         .from('rapport')
         .select('*')
-        .eq('type', 'Ristourne');
+        .eq('type', 'Ristourne')
+        // Limite volontaire : cette synchronisation modifie ristournes et AvenantPDF
+        .limit(1000);
       if (rapportError) throw rapportError;
       if (!rapportRistournes || rapportRistournes.length === 0) {
         setSyncRistournesRapportMsg('Aucune ristourne trouvée dans la table rapport');
