@@ -10,9 +10,10 @@ import {
   sumTransactions,
   type TransactionPdfRow
 } from '../utils/transactionsPdf';
+import type { SearchMode, SearchOutcome } from '../utils/transactionSearch';
 import './credits.css';
 
-export type SearchType = 'contrat' | 'assure';
+export type SearchType = SearchMode;
 
 export interface SearchTransaction extends TransactionPdfRow {
   type_paiement: string;
@@ -21,13 +22,15 @@ export interface SearchTransaction extends TransactionPdfRow {
   prime_avant_retour?: number | null;
   numero_sinistre?: string | null;
   numero_attestation?: string | null;
+  /** Table d'origine lorsque le contrat est absent du rapport. */
+  origine?: string;
 }
 
 interface TransactionSearchModalProps<T extends SearchTransaction> {
   /** Seul Hamza choisit les transactions ; les autres éditent le résultat complet. */
   canSelect: boolean;
   typeColors: Record<string, string>;
-  onSearch: (type: SearchType, term: string) => Promise<T[]>;
+  onSearch: (type: SearchType, term: string) => Promise<SearchOutcome<T>>;
   onExportExcel: (rows: T[]) => void;
   onClose: () => void;
 }
@@ -72,11 +75,15 @@ const TransactionSearchModal = <T extends SearchTransaction>({
     setSearching(true);
     setNotice(null);
     try {
-      const data = await onSearch(searchType, value);
+      const { rows: data, mode, indisponibles } = await onSearch(searchType, value);
+      if (indisponibles.length) {
+        setNotice({ ok: false, text: `Résultat peut-être incomplet, lecture impossible : ${indisponibles.join(', ')}.` });
+      }
+      setSearchType(mode);
       setResults(data);
       setSelected(new Set(data.map(t => t.id)));
       setOpenRows(new Set());
-      setCritere(`${searchType === 'contrat' ? 'Contrat' : 'Assuré'} : ${value}`);
+      setCritere(`${mode === 'contrat' ? 'Contrat' : 'Assuré'} : ${value}`);
     } catch (err) {
       setNotice({ ok: false, text: `La recherche a échoué : ${err instanceof Error ? err.message : String(err)}` });
     } finally {
@@ -119,7 +126,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
   };
 
   const details = (t: T): [string, string][] => [
-    ['Date de saisie', new Date(t.created_at).toLocaleString('fr-FR')],
+    ['Date de saisie', t.created_at ? new Date(t.created_at).toLocaleString('fr-FR') : '-'],
     ['Type de paiement', t.type_paiement || '-'],
     ['Montant mis en crédit', t.montant_credit ? `${formatDT(t.montant_credit)} DT` : '-'],
     ['Paiement prévu le', formatDateFr(t.date_paiement_prevue)],
@@ -127,7 +134,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
     ['N° attestation', t.numero_attestation || '-'],
     ...(t.retour_type ? [['Retour', t.retour_type], ['Prime avant retour', t.prime_avant_retour ? `${formatDT(t.prime_avant_retour)} DT` : '-']] as [string, string][] : []),
     ...(t.numero_sinistre ? [['N° sinistre', t.numero_sinistre]] as [string, string][] : []),
-    ['Référence', `#${t.id}`]
+    t.origine ? ['Origine', `${t.origine} (absent du rapport)`] : ['Référence', `#${t.id}`]
   ];
 
   const secondary = 'flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
@@ -216,7 +223,12 @@ const TransactionSearchModal = <T extends SearchTransaction>({
             <div className="cr-fade flex flex-col items-center px-6 py-16 text-center text-slate-500">
               <Search className="mb-3 h-9 w-9 text-slate-300" />
               {results
-                ? <p>Aucune transaction trouvée pour <strong className="text-slate-700">{critere}</strong>.</p>
+                ? (
+                  <>
+                    <p>Aucune transaction trouvée pour <strong className="text-slate-700">{critere}</strong>.</p>
+                    <p className="mt-1 text-sm">Un terme importé mais pas encore encaissé n’a pas de transaction.</p>
+                  </>
+                )
                 : <p>Saisissez un nom d’assuré ou un numéro de contrat pour afficher ses transactions.</p>}
             </div>
           ) : (

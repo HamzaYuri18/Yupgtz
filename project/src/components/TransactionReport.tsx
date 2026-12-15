@@ -5,6 +5,7 @@ import { getSession, getSessionDate } from '../utils/auth';
 import * as XLSX from 'xlsx';
 import DeleteMotifModal from './DeleteMotifModal';
 import TransactionSearchModal, { type SearchType } from './TransactionSearchModal';
+import { findTransactions, type SearchOutcome } from '../utils/transactionSearch';
 
 // PostgREST plafonne les lignes renvoyées par requête (souvent 1000) quel
 // que soit le .limit() demandé côté client : au-delà de ce plafond, seules
@@ -252,6 +253,7 @@ const TransactionReport: React.FC = () => {
             .gte('date_operation', today)
             .lte('date_operation', today)
             .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
             .range(from, to)
         );
         const filteredData = data || [];
@@ -424,51 +426,9 @@ const TransactionReport: React.FC = () => {
     }));
   };
 
-  const normalizeSearchText = (value: string): string =>
-    value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-
-  const levenshteinDistance = (first: string, second: string): number => {
-    const previousRow = Array.from({ length: second.length + 1 }, (_, index) => index);
-
-    for (let rowIndex = 1; rowIndex <= first.length; rowIndex += 1) {
-      let previousDiagonal = previousRow[0];
-      previousRow[0] = rowIndex;
-
-      for (let columnIndex = 1; columnIndex <= second.length; columnIndex += 1) {
-        const currentValue = previousRow[columnIndex];
-        previousRow[columnIndex] = first[rowIndex - 1] === second[columnIndex - 1]
-          ? previousDiagonal
-          : Math.min(previousRow[columnIndex - 1] + 1, currentValue + 1, previousDiagonal + 1);
-        previousDiagonal = currentValue;
-      }
-    }
-
-    return previousRow[second.length];
-  };
-
-  const matchesInsuredName = (insuredName: string | null | undefined, enteredName: string): boolean => {
-    if (!insuredName) return false;
-
-    const normalizedName = normalizeSearchText(insuredName);
-    const normalizedTerm = normalizeSearchText(enteredName);
-    if (!normalizedTerm) return false;
-    if (normalizedName.includes(normalizedTerm)) return true;
-
-    return normalizedName
-      .split(/\s+/)
-      .some((namePart: string) => levenshteinDistance(namePart, normalizedTerm) <= 2);
-  };
-
-  const searchTransactions = async (searchType: SearchType, term: string): Promise<Transaction[]> => {
-    const data = await fetchAllRapportRows((from, to) =>
-      searchType === 'contrat'
-        ? supabase.from('rapport').select('*').ilike('numero_contrat', `%${term}%`).order('created_at', { ascending: false }).range(from, to)
-        : supabase.from('rapport').select('*').not('assure', 'is', null).order('created_at', { ascending: false }).range(from, to)
-    );
-    const filteredData = searchType === 'assure'
-      ? data.filter((transaction: { assure?: string | null }) => matchesInsuredName(transaction.assure, term))
-      : data;
-    return enrichTransactions(filteredData);
+  const searchTransactions = async (searchType: SearchType, term: string): Promise<SearchOutcome<Transaction>> => {
+    const found = await findTransactions(searchType, term);
+    return { ...found, rows: await enrichTransactions(found.rows) };
   };
 
   const handleSearch = async () => {
@@ -486,6 +446,7 @@ const TransactionReport: React.FC = () => {
           .gte('date_operation', dateFrom)
           .lte('date_operation', dateTo)
           .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
           .range(from, to)
       );
 
