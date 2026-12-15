@@ -8,7 +8,9 @@ import {
   downloadImpayesPdf,
   formatDateFr,
   formatDT,
+  getComptant,
   getCreditYear,
+  getDateComptant,
   getDatePaiement,
   groupImpayes,
   isCreditEnRetard,
@@ -98,8 +100,10 @@ const ImpayesPdfModal: React.FC<ImpayesPdfModalProps> = ({ credits, onClose }) =
 
   const kpis = [
     { label: 'Clients', value: nbClients, decimals: 0, color: 'text-slate-900' },
+    { label: 'Prime totale (DT)', value: total.prime, decimals: 3, color: 'text-slate-900' },
+    { label: 'Payé au comptant (DT)', value: total.comptant, decimals: 3, color: 'text-emerald-700' },
     { label: 'Total crédits (DT)', value: total.credit, decimals: 3, color: 'text-slate-900' },
-    { label: 'Déjà payé (DT)', value: total.paiement, decimals: 3, color: 'text-emerald-700' },
+    { label: 'Payé sur crédit (DT)', value: total.paiement, decimals: 3, color: 'text-emerald-700' },
     { label: 'Solde impayé (DT)', value: total.solde, decimals: 3, color: 'text-red-700' }
   ];
 
@@ -115,7 +119,7 @@ const ImpayesPdfModal: React.FC<ImpayesPdfModalProps> = ({ credits, onClose }) =
         aria-labelledby="impayes-title"
         tabIndex={-1}
         onKeyDown={handleKeyDown}
-        className="cr-pop flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl outline-none"
+        className="cr-pop flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl outline-none"
       >
         <div className="flex items-center gap-4 bg-emerald-900 px-5 py-4 text-white sm:px-6">
           <FileText className="h-7 w-7 shrink-0 text-emerald-300" />
@@ -139,7 +143,7 @@ const ImpayesPdfModal: React.FC<ImpayesPdfModalProps> = ({ credits, onClose }) =
         {phase === 'apercu' ? (
           <>
             <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-              <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 {kpis.map((kpi, i) => (
                   <div key={kpi.label} className="cr-rise" style={{ animationDelay: `${80 + i * 60}ms` }}>
                     <dt className="text-xs text-slate-500">{kpi.label}</dt>
@@ -156,7 +160,7 @@ const ImpayesPdfModal: React.FC<ImpayesPdfModalProps> = ({ credits, onClose }) =
                     style={{ width: `${Math.min(taux, 100)}%` }}
                   />
                 </div>
-                <span className="text-xs font-medium tabular-nums text-slate-600">{taux.toFixed(1).replace('.', ',')} % recouvré</span>
+                <span className="text-xs font-medium tabular-nums text-slate-600">{taux.toFixed(1).replace('.', ',')} % du crédit recouvré</span>
               </div>
 
               {allYears.length > 1 && (
@@ -223,12 +227,15 @@ const ImpayesPdfModal: React.FC<ImpayesPdfModalProps> = ({ credits, onClose }) =
                             <div className="cr-collapse" data-open={open}>
                               <div>
                                 <div className="overflow-x-auto pb-3 pl-7">
-                                  <table className="w-full min-w-[560px] text-xs">
+                                  <table className="w-full min-w-[820px] text-xs">
                                     <thead>
                                       <tr className="text-left text-slate-500">
                                         <th className="py-1 font-medium">N° contrat</th>
-                                        <th className="py-1 font-medium">Échéance</th>
+                                        <th className="py-1 text-right font-medium">Prime totale</th>
+                                        <th className="py-1 text-right font-medium">Comptant</th>
+                                        <th className="py-1 text-right font-medium">Date comptant</th>
                                         <th className="py-1 text-right font-medium">Crédit</th>
+                                        <th className="py-1 text-right font-medium">Échéance</th>
                                         <th className="py-1 text-right font-medium">Payé</th>
                                         <th className="py-1 text-right font-medium">Date paiement</th>
                                         <th className="py-1 text-right font-medium">Solde</th>
@@ -237,13 +244,18 @@ const ImpayesPdfModal: React.FC<ImpayesPdfModalProps> = ({ credits, onClose }) =
                                     <tbody className="tabular-nums text-slate-700">
                                       {client.credits.map(c => {
                                         const paid = (c.paiement || 0) > 0;
+                                        const dateComptant = getDateComptant(c);
+                                        const comptantClass = dateComptant === '-' ? 'text-slate-400' : 'font-medium text-emerald-700';
                                         return (
                                           <tr key={c.id} className="border-t border-slate-100">
                                             <td className="py-1.5">{c.numero_contrat || '-'}</td>
-                                            <td className={`py-1.5 ${isCreditEnRetard(c) ? 'font-medium text-red-700' : ''}`}>
+                                            <td className="py-1.5 text-right font-medium text-slate-900">{formatDT(c.prime || 0)}</td>
+                                            <td className={`py-1.5 text-right ${comptantClass}`}>{formatDT(getComptant(c))}</td>
+                                            <td className={`py-1.5 text-right ${comptantClass}`}>{dateComptant}</td>
+                                            <td className="py-1.5 text-right">{formatDT(c.montant_credit || 0)}</td>
+                                            <td className={`py-1.5 text-right ${isCreditEnRetard(c) ? 'font-medium text-red-700' : ''}`}>
                                               {formatDateFr(c.date_paiement_prevue)}
                                             </td>
-                                            <td className="py-1.5 text-right">{formatDT(c.montant_credit || 0)}</td>
                                             <td className={`py-1.5 text-right ${paid ? 'font-medium text-emerald-700' : ''}`}>{formatDT(c.paiement || 0)}</td>
                                             <td className={`py-1.5 text-right ${paid ? 'font-medium text-emerald-700' : 'text-slate-400'}`}>{getDatePaiement(c)}</td>
                                             <td className="py-1.5 text-right font-semibold text-red-700">{formatDT(c.solde || 0)}</td>

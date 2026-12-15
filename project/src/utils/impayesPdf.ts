@@ -5,6 +5,7 @@ export interface ImpayeCredit {
   numero_contrat?: string | null;
   assure?: string | null;
   branche?: string | null;
+  prime?: number | null;
   montant_credit?: number | null;
   paiement?: number | null;
   solde?: number | null;
@@ -16,6 +17,8 @@ export interface ImpayeCredit {
 
 export interface ImpayeTotals {
   count: number;
+  prime: number;
+  comptant: number;
   credit: number;
   paiement: number;
   solde: number;
@@ -64,6 +67,14 @@ export const getDatePaiement = (credit: ImpayeCredit): string => {
   return date === '-' ? 'Inconnue' : date;
 };
 
+/** Part de la prime réglée au comptant à la souscription : prime - montant mis en crédit. */
+export const getComptant = (credit: ImpayeCredit): number =>
+  Math.max(0, (credit.prime || 0) - (credit.montant_credit || 0));
+
+/** Le comptant est encaissé le jour de l'enregistrement du crédit. */
+export const getDateComptant = (credit: ImpayeCredit): string =>
+  getComptant(credit) >= 0.0005 ? formatDateFr(credit.date_credit) : '-';
+
 export const isCreditEnRetard = (credit: ImpayeCredit): boolean => {
   const echeance = parseDate(credit.date_paiement_prevue);
   if (!echeance) return false;
@@ -74,6 +85,8 @@ export const isCreditEnRetard = (credit: ImpayeCredit): boolean => {
 
 export const sumImpayes = (credits: ImpayeCredit[]): ImpayeTotals => ({
   count: credits.length,
+  prime: credits.reduce((s, c) => s + (c.prime || 0), 0),
+  comptant: credits.reduce((s, c) => s + getComptant(c), 0),
   credit: credits.reduce((s, c) => s + (c.montant_credit || 0), 0),
   paiement: credits.reduce((s, c) => s + (c.paiement || 0), 0),
   solde: credits.reduce((s, c) => s + (c.solde || 0), 0)
@@ -128,40 +141,50 @@ const LINE: RGB = [226, 232, 240];
 const ZEBRA: RGB = [248, 250, 252];
 const WHITE: RGB = [255, 255, 255];
 
-const PAGE_W = 210;
+const PAGE_W = 297;
 const MARGIN = 15;
 const CONTENT_W = PAGE_W - MARGIN * 2;
 const RIGHT = PAGE_W - MARGIN;
-const BOTTOM = 277;
+const BOTTOM = 191;
 
 interface Column { label: string; w: number; align: 'left' | 'right' }
 
 const COLUMNS: Column[] = [
-  { label: 'N° Contrat', w: 33, align: 'left' },
-  { label: 'Branche', w: 16, align: 'left' },
-  { label: 'Date crédit', w: 19, align: 'left' },
-  { label: 'Échéance', w: 19, align: 'left' },
-  { label: 'Crédit (DT)', w: 23, align: 'right' },
-  { label: 'Payé (DT)', w: 23, align: 'right' },
-  { label: 'Date paiement', w: 24, align: 'right' },
-  { label: 'Solde (DT)', w: 23, align: 'right' }
+  { label: 'N° Contrat', w: 31, align: 'left' },
+  { label: 'Branche', w: 15, align: 'left' },
+  { label: 'Date crédit', w: 20, align: 'left' },
+  { label: 'Prime (DT)', w: 26, align: 'right' },
+  { label: 'Comptant (DT)', w: 26, align: 'right' },
+  { label: 'Date comptant', w: 25, align: 'right' },
+  { label: 'Crédit (DT)', w: 26, align: 'right' },
+  { label: 'Échéance', w: 20, align: 'right' },
+  { label: 'Payé (DT)', w: 26, align: 'right' },
+  { label: 'Date paiement', w: 25, align: 'right' },
+  { label: 'Solde (DT)', w: 27, align: 'right' }
 ];
 
 const YEAR_COLUMNS: Column[] = [
-  { label: 'Année', w: 26, align: 'left' },
+  { label: 'Année', w: 27, align: 'left' },
   { label: 'Clients', w: 20, align: 'right' },
   { label: 'Crédits', w: 20, align: 'right' },
-  { label: 'Montant (DT)', w: 32, align: 'right' },
-  { label: 'Payé (DT)', w: 30, align: 'right' },
-  { label: 'Recouvré', w: 20, align: 'right' },
-  { label: 'Solde (DT)', w: 32, align: 'right' }
+  { label: 'Prime totale (DT)', w: 35, align: 'right' },
+  { label: 'Comptant (DT)', w: 35, align: 'right' },
+  { label: 'Montant crédit (DT)', w: 35, align: 'right' },
+  { label: 'Payé sur crédit (DT)', w: 35, align: 'right' },
+  { label: 'Recouvré', w: 25, align: 'right' },
+  { label: 'Solde (DT)', w: 35, align: 'right' }
+];
+
+/** Ligne de totaux alignée sur COLUMNS. */
+const totalsRow = (t: ImpayeTotals): string[] => [
+  '', '', '', formatDT(t.prime), formatDT(t.comptant), '', formatDT(t.credit), '', formatDT(t.paiement), '', formatDT(t.solde)
 ];
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 const taux = (t: ImpayeTotals) => `${(t.credit > 0 ? (t.paiement / t.credit) * 100 : 0).toFixed(1).replace('.', ',')} %`;
 
 export const buildImpayesPdf = (credits: ImpayeCredit[]): jsPDF => {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const years = groupImpayes(credits);
   const total = sumImpayes(credits);
   const nbClients = new Set(credits.map(clientKey)).size;
@@ -234,11 +257,13 @@ export const buildImpayesPdf = (credits: ImpayeCredit[]): jsPDF => {
   // Indicateurs
   y = 45;
   const gap = 4;
-  const cardW = (CONTENT_W - gap * 3) / 4;
+  const cardW = (CONTENT_W - gap * 5) / 6;
   const cards: { label: string; value: string; note: string; alert?: boolean }[] = [
     { label: 'Clients concernés', value: String(nbClients), note: plural(total.count, 'crédit') },
+    { label: 'Prime totale', value: formatDT(total.prime), note: 'DT' },
+    { label: 'Payé au comptant', value: formatDT(total.comptant), note: 'DT' },
     { label: 'Total crédits', value: formatDT(total.credit), note: 'DT' },
-    { label: 'Déjà payé', value: formatDT(total.paiement), note: `DT - ${taux(total)} recouvré` },
+    { label: 'Payé sur crédit', value: formatDT(total.paiement), note: `DT - ${taux(total)} recouvré` },
     { label: 'Solde impayé', value: formatDT(total.solde), note: 'DT', alert: true }
   ];
   cards.forEach((card, i) => {
@@ -265,9 +290,9 @@ export const buildImpayesPdf = (credits: ImpayeCredit[]): jsPDF => {
     if (i % 2) { fill(ZEBRA); doc.rect(MARGIN, y, CONTENT_W, 7, 'F'); }
     cells(
       YEAR_COLUMNS,
-      [g.year, String(g.clients.length), String(g.count), formatDT(g.credit), formatDT(g.paiement), taux(g), formatDT(g.solde)],
+      [g.year, String(g.clients.length), String(g.count), formatDT(g.prime), formatDT(g.comptant), formatDT(g.credit), formatDT(g.paiement), taux(g), formatDT(g.solde)],
       y + 4.7,
-      col => font(8.5, col === 6 ? RED : INK, col === 0 || col === 6)
+      col => font(8.5, col === 8 ? RED : INK, col === 0 || col === 8)
     );
     y += 7;
     stroke(LINE);
@@ -303,7 +328,7 @@ export const buildImpayesPdf = (credits: ImpayeCredit[]): jsPDF => {
         fill(GREEN);
         doc.rect(MARGIN, y, 1.2, 7, 'F');
         font(8.5, GREEN_DARK, true);
-        doc.text(fit(`${client.client}${suite ? ' (suite)' : ''}`, 125), MARGIN + 4, y + 4.8);
+        doc.text(fit(`${client.client}${suite ? ' (suite)' : ''}`, 210), MARGIN + 4, y + 4.8);
         font(7.5, MUTED);
         doc.text(plural(client.count, 'crédit'), RIGHT - 2, y + 4.8, { align: 'right' });
         y += 7;
@@ -316,24 +341,28 @@ export const buildImpayesPdf = (credits: ImpayeCredit[]): jsPDF => {
         if (y + 6.5 > BOTTOM) { newPage(); yearBand(true); clientBand(true); }
         const retard = isCreditEnRetard(credit);
         const paye = (credit.paiement || 0) > 0;
+        const comptant = getDateComptant(credit) !== '-';
         cells(
           COLUMNS,
           [
             credit.numero_contrat || '-',
             credit.branche || '-',
             formatDateFr(credit.date_credit),
-            formatDateFr(credit.date_paiement_prevue),
+            formatDT(credit.prime || 0),
+            formatDT(getComptant(credit)),
+            getDateComptant(credit),
             formatDT(credit.montant_credit || 0),
+            formatDateFr(credit.date_paiement_prevue),
             formatDT(credit.paiement || 0),
             getDatePaiement(credit),
             formatDT(credit.solde || 0)
           ],
           y + 4.4,
           col => {
-            if (col === 7) font(8, RED, true);
-            else if (col === 3 && retard) font(8, RED);
-            else if ((col === 5 || col === 6) && paye) font(8, GREEN, true);
-            else if (col === 5 || col === 6) font(8, MUTED);
+            const versement = col === 4 || col === 5 ? comptant : col === 8 || col === 9 ? paye : null;
+            if (col === 10) font(8, RED, true);
+            else if (col === 7 && retard) font(8, RED);
+            else if (versement !== null) font(8, versement ? GREEN : MUTED, versement);
             else font(8, INK);
           }
         );
@@ -346,9 +375,9 @@ export const buildImpayesPdf = (credits: ImpayeCredit[]): jsPDF => {
         if (y + 7 > BOTTOM) { newPage(); yearBand(true); clientBand(true); }
         cells(
           COLUMNS,
-          ['', '', '', '', formatDT(client.credit), formatDT(client.paiement), '', formatDT(client.solde)],
+          totalsRow(client),
           y + 4.6,
-          col => font(8, col === 7 ? RED : INK, true)
+          col => font(8, col === 10 ? RED : INK, true)
         );
         font(8, INK, true);
         doc.text('Sous-total client', MARGIN + 2, y + 4.6);
@@ -363,9 +392,9 @@ export const buildImpayesPdf = (credits: ImpayeCredit[]): jsPDF => {
     doc.line(MARGIN, y, RIGHT, y);
     cells(
       COLUMNS,
-      ['', '', '', '', formatDT(group.credit), formatDT(group.paiement), '', formatDT(group.solde)],
+      totalsRow(group),
       y + 5.3,
-      col => font(8.5, col === 7 ? RED : GREEN_DARK, true)
+      col => font(8.5, col === 10 ? RED : GREEN_DARK, true)
     );
     font(8.5, GREEN_DARK, true);
     doc.text(`Total ${group.year}`, MARGIN + 2, y + 5.3);
@@ -377,7 +406,7 @@ export const buildImpayesPdf = (credits: ImpayeCredit[]): jsPDF => {
   fill(GREEN_DARK);
   doc.roundedRect(MARGIN, y, CONTENT_W, 17, 1.5, 1.5, 'F');
   font(8.5, GREEN_LINE);
-  doc.text(`${plural(total.count, 'crédit')}  |  ${plural(nbClients, 'client')}  |  Payé : ${formatDT(total.paiement)} DT`, MARGIN + 5, y + 12.3);
+  doc.text(`${plural(total.count, 'crédit')}  |  ${plural(nbClients, 'client')}  |  Prime totale : ${formatDT(total.prime)} DT  |  Comptant : ${formatDT(total.comptant)} DT  |  Payé sur crédit : ${formatDT(total.paiement)} DT`, MARGIN + 5, y + 12.3);
   font(11, WHITE, true);
   doc.text('Total général du solde impayé', MARGIN + 5, y + 7);
   font(16, WHITE, true);
@@ -412,10 +441,10 @@ export const buildImpayesPdf = (credits: ImpayeCredit[]): jsPDF => {
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p);
     stroke(LINE);
-    doc.line(MARGIN, 284, RIGHT, 284);
+    doc.line(MARGIN, 197, RIGHT, 197);
     font(7.5, MUTED);
-    doc.text('STAR ASSURANCES - Agence Shiri Fares Hamza - Service Recouvrement', MARGIN, 289);
-    doc.text(`Page ${p} / ${pages}`, RIGHT, 289, { align: 'right' });
+    doc.text('STAR ASSURANCES - Agence Shiri Fares Hamza - Service Recouvrement', MARGIN, 202);
+    doc.text(`Page ${p} / ${pages}`, RIGHT, 202, { align: 'right' });
   }
 
   return doc;
