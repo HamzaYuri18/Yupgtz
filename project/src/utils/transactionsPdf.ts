@@ -47,6 +47,20 @@ const groupByClient = (rows: TransactionPdfRow[]) => {
     .map(([, list]) => ({ client: clientLabel(list[0]), rows: [...list].sort((a, b) => time(a) - time(b)) }));
 };
 
+const SANS_DATE = 'Sans date';
+
+/** Année de la date affichée sur la ligne. */
+const getYear = (t: TransactionPdfRow) => getDateOperation(t).match(/\d{4}$/)?.[0] ?? SANS_DATE;
+
+/** Années de la plus ancienne à la plus récente, les lignes sans date à la fin. */
+const groupByYear = (rows: TransactionPdfRow[]) =>
+  [...new Set(rows.map(getYear))].sort().map(year => {
+    const list = rows.filter(t => getYear(t) === year);
+    return { label: year === SANS_DATE ? year : `Année ${year}`, rows: list, clients: groupByClient(list) };
+  });
+
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
+
 type RGB = [number, number, number];
 const GREEN_DARK: RGB = [13, 71, 45];
 const GREEN: RGB = [16, 124, 65];
@@ -65,7 +79,18 @@ const CONTENT_W = PAGE_W - MARGIN * 2;
 const RIGHT = PAGE_W - MARGIN;
 const BOTTOM = 191;
 
-const COLUMNS: { label: string; w: number; right?: boolean }[] = [
+interface Column { label: string; w: number; right?: boolean }
+
+const YEAR_COLUMNS: Column[] = [
+  { label: 'Année', w: 47 },
+  { label: 'Assurés', w: 40, right: true },
+  { label: 'Transactions', w: 45, right: true },
+  { label: 'Primes (DT)', w: 45, right: true },
+  { label: 'Montants (DT)', w: 45, right: true },
+  { label: 'Mis en crédit (DT)', w: 45, right: true }
+];
+
+const COLUMNS: Column[] = [
   { label: 'Date', w: 22 },
   { label: 'Type', w: 52 },
   { label: 'Branche', w: 17 },
@@ -79,7 +104,8 @@ const COLUMNS: { label: string; w: number; right?: boolean }[] = [
 
 export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string): jsPDF => {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  const groups = groupByClient(rows);
+  const years = groupByYear(rows);
+  const clientCount = groupByClient(rows).length;
   const total = sumTransactions(rows);
   const dateEdition = new Date().toLocaleDateString('fr-FR');
   let y = 0;
@@ -97,9 +123,9 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
     while (cut.length > 1 && doc.getTextWidth(`${cut}...`) > maxW) cut = cut.slice(0, -1);
     return `${cut}...`;
   };
-  const cells = (values: string[], baseline: number, style?: (index: number) => void) => {
+  const cells = (values: string[], baseline: number, style?: (index: number) => void, columns = COLUMNS) => {
     let x = MARGIN;
-    COLUMNS.forEach((col, i) => {
+    columns.forEach((col, i) => {
       style?.(i);
       const text = fit(values[i], col.w - 3);
       // La marge après les montants les sépare du mode de paiement
@@ -108,14 +134,14 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
       x += col.w;
     });
   };
-  const tableHeader = () => {
+  const tableHeader = (columns = COLUMNS) => {
     fill(GREEN_DARK);
     doc.rect(MARGIN, y, CONTENT_W, 7, 'F');
     font(7.5, WHITE, true);
-    cells(COLUMNS.map(c => c.label), y + 4.7);
+    cells(columns.map(c => c.label), y + 4.7, undefined, columns);
     y += 7;
   };
-  const newPage = () => {
+  const newPage = (columns = COLUMNS) => {
     doc.addPage();
     fill(GREEN);
     doc.rect(0, 0, PAGE_W, 3, 'F');
@@ -125,7 +151,7 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
     stroke(LINE);
     doc.line(MARGIN, 12.5, RIGHT, 12.5);
     y = 18;
-    tableHeader();
+    tableHeader(columns);
   };
 
   // En-tête
@@ -148,7 +174,7 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
   const gap = 4;
   const cardW = (CONTENT_W - gap * 3) / 4;
   [
-    ['Transactions', String(total.count), `${groups.length} assuré${groups.length > 1 ? 's' : ''}`],
+    ['Transactions', String(total.count), plural(clientCount, 'assuré')],
     ['Total des primes', formatDT(total.primes), 'DT, hors paiements de crédit'],
     ['Total des montants', formatDT(total.montant), 'DT'],
     ['Total mis en crédit', formatDT(total.credit), 'DT']
@@ -165,53 +191,109 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
     doc.text(note, x + 3.5, y + 17.5);
   });
   y += 29;
-  tableHeader();
 
-  groups.forEach(group => {
-    const band = (suite = false) => {
-      fill(GREEN_LIGHT);
-      doc.rect(MARGIN, y, CONTENT_W, 7, 'F');
-      fill(GREEN);
-      doc.rect(MARGIN, y, 1.2, 7, 'F');
-      font(8.5, GREEN_DARK, true);
-      doc.text(fit(`${group.client}${suite ? ' (suite)' : ''}`, 205), MARGIN + 4, y + 4.8);
-      font(7.5, MUTED);
-      doc.text(`${group.rows.length} transaction${group.rows.length > 1 ? 's' : ''}`, RIGHT - 2, y + 4.8, { align: 'right' });
-      y += 7;
-    };
-    if (y + 14 > BOTTOM) newPage();
-    band();
-
-    group.rows.forEach(t => {
-      if (y + 6.5 > BOTTOM) { newPage(); band(true); }
-      const negative = (t.montant || 0) < 0;
+  // Synthèse par année, inutile s'il n'y en a qu'une
+  if (years.length > 1) {
+    font(11, INK, true);
+    doc.text('Synthèse par année', MARGIN, y);
+    y += 3.5;
+    tableHeader(YEAR_COLUMNS);
+    years.forEach(year => {
+      if (y + 7 > BOTTOM) newPage(YEAR_COLUMNS);
+      const s = sumTransactions(year.rows);
       cells(
-        [
-          getDateOperation(t),
-          `${t.type || '-'}${t.retour_type ? ` (retour ${t.retour_type})` : ''}`,
-          t.branche || '-',
-          t.numero_contrat || '-',
-          formatDT(t.prime),
-          formatDT(t.montant),
-          t.montant_credit ? formatDT(t.montant_credit) : '-',
-          t.mode_paiement || '-',
-          t.cree_par || '-'
-        ],
-        y + 4.4,
-        col => font(8, col === 5 ? (negative ? RED : GREEN) : INK, col === 5)
+        [year.label, String(year.clients.length), String(s.count), formatDT(s.primes), formatDT(s.montant), formatDT(s.credit)],
+        y + 4.7,
+        col => font(8.5, INK, col === 0),
+        YEAR_COLUMNS
       );
-      y += 6.5;
+      y += 7;
       stroke(LINE);
       doc.line(MARGIN, y, RIGHT, y);
     });
-
-    if (group.rows.length > 1) {
-      if (y + 7 > BOTTOM) { newPage(); band(true); }
-      const s = sumTransactions(group.rows);
-      cells(['', '', '', '', formatDT(s.primes), formatDT(s.montant), formatDT(s.credit), '', ''], y + 4.6, () => font(8, INK, true));
-      doc.text('Sous-total assuré', MARGIN + 2, y + 4.6);
-      y += 7;
+    y += 11;
+    if (y + 40 > BOTTOM) newPage();
+    else {
+      font(11, INK, true);
+      doc.text('Détail des transactions', MARGIN, y);
+      y += 3.5;
+      tableHeader();
     }
+  } else {
+    tableHeader();
+  }
+
+  // Détail : année > assuré > transactions
+  years.forEach((year, yearIndex) => {
+    const yearBand = (suite = false) => {
+      fill(GREEN);
+      doc.rect(MARGIN, y, CONTENT_W, 8, 'F');
+      font(10, WHITE, true);
+      doc.text(`${year.label}${suite ? ' (suite)' : ''}`, MARGIN + 3, y + 5.5);
+      font(8, WHITE);
+      doc.text(`${plural(year.clients.length, 'assuré')}  |  ${plural(year.rows.length, 'transaction')}`, RIGHT - 2, y + 5.5, { align: 'right' });
+      y += 8;
+    };
+    if (yearIndex > 0) y += 5;
+    // Année, assuré et première ligne restent ensemble
+    if (y + 22 > BOTTOM) newPage();
+    yearBand();
+
+    year.clients.forEach(group => {
+      const band = (suite = false) => {
+        fill(GREEN_LIGHT);
+        doc.rect(MARGIN, y, CONTENT_W, 7, 'F');
+        fill(GREEN);
+        doc.rect(MARGIN, y, 1.2, 7, 'F');
+        font(8.5, GREEN_DARK, true);
+        doc.text(fit(`${group.client}${suite ? ' (suite)' : ''}`, 205), MARGIN + 4, y + 4.8);
+        font(7.5, MUTED);
+        doc.text(plural(group.rows.length, 'transaction'), RIGHT - 2, y + 4.8, { align: 'right' });
+        y += 7;
+      };
+      if (y + 14 > BOTTOM) { newPage(); yearBand(true); }
+      band();
+
+      group.rows.forEach(t => {
+        if (y + 6.5 > BOTTOM) { newPage(); yearBand(true); band(true); }
+        const negative = (t.montant || 0) < 0;
+        cells(
+          [
+            getDateOperation(t),
+            `${t.type || '-'}${t.retour_type ? ` (retour ${t.retour_type})` : ''}`,
+            t.branche || '-',
+            t.numero_contrat || '-',
+            formatDT(t.prime),
+            formatDT(t.montant),
+            t.montant_credit ? formatDT(t.montant_credit) : '-',
+            t.mode_paiement || '-',
+            t.cree_par || '-'
+          ],
+          y + 4.4,
+          col => font(8, col === 5 ? (negative ? RED : GREEN) : INK, col === 5)
+        );
+        y += 6.5;
+        stroke(LINE);
+        doc.line(MARGIN, y, RIGHT, y);
+      });
+
+      // Avec un seul assuré dans l'année, le total de l'année suffit
+      if (group.rows.length > 1 && year.clients.length > 1) {
+        if (y + 7 > BOTTOM) { newPage(); yearBand(true); band(true); }
+        const s = sumTransactions(group.rows);
+        cells(['', '', '', '', formatDT(s.primes), formatDT(s.montant), formatDT(s.credit), '', ''], y + 4.6, () => font(8, INK, true));
+        doc.text('Sous-total assuré', MARGIN + 2, y + 4.6);
+        y += 7;
+      }
+    });
+
+    if (y + 8 > BOTTOM) { newPage(); yearBand(true); }
+    const s = sumTransactions(year.rows);
+    fill(GREEN_LINE);
+    doc.rect(MARGIN, y, CONTENT_W, 8, 'F');
+    cells(['', '', '', '', formatDT(s.primes), formatDT(s.montant), formatDT(s.credit), '', ''], y + 5.3, () => font(8.5, GREEN_DARK, true));
+    doc.text(`Total ${year.label.toLowerCase()}`, MARGIN + 3, y + 5.3);
+    y += 8;
   });
 
   if (y + 13 > BOTTOM) newPage();
