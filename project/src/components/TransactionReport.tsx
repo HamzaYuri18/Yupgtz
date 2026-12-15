@@ -20,13 +20,13 @@ const fetchAllRapportRows = async <T,>(
   fetchPage: (from: number, to: number) => Promise<{ data: T[] | null; error: { message: string } | null }>
 ): Promise<T[]> => {
   const allRows: T[] = [];
-  let offset = 0;
   for (;;) {
+    const offset = allRows.length;
     const { data, error } = await fetchPage(offset, offset + RAPPORT_PAGE_SIZE - 1);
     if (error) throw new Error(error.message);
     allRows.push(...(data || []));
-    if (!data || data.length < RAPPORT_PAGE_SIZE) break;
-    offset += RAPPORT_PAGE_SIZE;
+    // Le serveur peut renvoyer moins de lignes que demandé : seule une page vide marque la fin
+    if (!data?.length) break;
   }
   return allRows;
 };
