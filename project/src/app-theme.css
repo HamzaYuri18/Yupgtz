@@ -1,0 +1,74 @@
+/*
+ * Finition commune à toutes les rubriques (contenu de .app-page).
+ * Les animations utilisent « backwards » : aucun transform ne subsiste après coup,
+ * sinon les fenêtres « position: fixed » seraient mal placées.
+ */
+@keyframes app-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes app-fade { from { opacity: 0; } }
+@keyframes app-pop { from { opacity: 0; transform: translateY(20px) scale(0.97); } }
+@keyframes app-indicator { from { transform: scaleY(0); } }
+
+.app-shell {
+  --app-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --app-brand: #047857;
+}
+
+/* Entrée d'une rubrique : bandeau, puis blocs en cascade */
+.app-header { animation: app-rise 0.45s var(--app-ease) backwards; }
+.app-page > :not(.space-y-6, .space-y-5),
+.app-page > :is(.space-y-6, .space-y-5) > :not(.fixed) { animation: app-rise 0.5s var(--app-ease) 0.06s backwards; }
+.app-page > :is(.space-y-6, .space-y-5) > :nth-child(2) { animation-delay: 0.12s; }
+.app-page > :is(.space-y-6, .space-y-5) > :nth-child(3) { animation-delay: 0.18s; }
+.app-page > :is(.space-y-6, .space-y-5) > :nth-child(n + 4) { animation-delay: 0.24s; }
+
+/* Toutes les fenêtres : voile en fondu, contenu qui se pose */
+.app-shell .fixed.inset-0 { animation: app-fade 0.2s ease-out backwards; }
+.app-shell .fixed.inset-0 > .bg-white { animation: app-pop 0.38s var(--app-ease) backwards; }
+
+/* Cartes : même arrondi, même bordure, même ombre */
+.app-page .bg-white:is(.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl):not(.fixed *, button) {
+  border-radius: 1rem;
+  box-shadow: 0 0 0 1px rgb(226 232 240), 0 8px 24px -18px rgb(15 23 42 / 0.35);
+}
+
+/* Champs de saisie */
+.app-page :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']), select, textarea) {
+  border-radius: 0.75rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.app-page :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']), select, textarea):focus {
+  outline: none;
+  border-color: var(--app-brand);
+  box-shadow: 0 0 0 3px rgb(4 120 87 / 0.18);
+}
+.app-page :is(input[type='checkbox'], input[type='radio']) { accent-color: var(--app-brand); }
+
+/* Boutons : « scale » s'ajoute aux transforms existants sans les remplacer */
+.app-shell button { transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale; transition-duration: 0.2s; }
+.app-shell button:not(:disabled):active { scale: 0.97; }
+.app-shell :is(button, a, [role='button']):focus-visible { outline: 2px solid var(--app-brand); outline-offset: 2px; }
+
+/* Tableaux */
+.app-page tbody tr { transition: background-color 0.2s; }
+.app-page td { font-variant-numeric: tabular-nums; }
+
+/* Menu latéral */
+.app-nav { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; }
+.app-nav button:focus-visible { outline-color: #6ee7b7; outline-offset: -2px; }
+.app-nav [aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #6ee7b7;
+  animation: app-indicator 0.3s var(--app-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header, .app-page > *, .app-page > * > *, .app-shell .fixed.inset-0, .app-shell .fixed.inset-0 > .bg-white,
+  .app-nav [aria-current='page']::before { animation: none !important; }
+  .app-shell button:not(:disabled):active { scale: 1; }
+}

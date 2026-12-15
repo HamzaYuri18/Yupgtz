@@ -221,7 +221,7 @@ const ReportGenerator: React.FC = () => {
     <div className="space-y-6">
 
       {/* ── Header ──────────────────────────────────────── */}
-      <div className="bg-gradient-to-r from-gray-900 via-slate-800 to-blue-900 rounded-2xl p-6 shadow-xl">
+      <div className="bg-gradient-to-br from-emerald-950 to-emerald-800 rounded-2xl p-6 shadow-lg">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 bg-white/10 backdrop-blur rounded-2xl flex items-center justify-center border border-white/20 shadow-lg">
@@ -249,7 +249,7 @@ const ReportGenerator: React.FC = () => {
               onClick={() => setShowSessionData(!showSessionData)}
               className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl border transition-colors ${
                 showSessionData
-                  ? 'bg-blue-500 hover:bg-blue-400 text-white border-blue-400'
+                  ? 'bg-white hover:bg-emerald-50 text-emerald-900 border-white'
                   : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
               }`}
             >
@@ -291,7 +291,7 @@ const ReportGenerator: React.FC = () => {
             <label className="block text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Type</label>
             <div className="relative">
               <select name="type" value={filters.type} onChange={handleFilterChange}
-                className="w-full pl-3 pr-7 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50 appearance-none">
+                className="w-full pl-3 pr-7 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent bg-gray-50 appearance-none">
                 <option value="all">Tous les types</option>
                 {['Terme','Affaire','Credit','Rapport','Dépense','Recette Exceptionnelle','Ristourne','Sinistre','Paiement Crédit'].map(t => (
                   <option key={t} value={t}>{t}</option>
@@ -305,7 +305,7 @@ const ReportGenerator: React.FC = () => {
             <label className="block text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Branche</label>
             <div className="relative">
               <select name="branch" value={filters.branch} onChange={handleFilterChange}
-                className="w-full pl-3 pr-7 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50 appearance-none">
+                className="w-full pl-3 pr-7 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent bg-gray-50 appearance-none">
                 <option value="all">Toutes</option>
                 {['Auto','Vie','Santé','IRDS','Financier'].map(b => <option key={b} value={b}>{b}</option>)}
               </select>
@@ -317,7 +317,7 @@ const ReportGenerator: React.FC = () => {
             <label className="block text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Mode paiement</label>
             <div className="relative">
               <select name="paymentMode" value={filters.paymentMode} onChange={handleFilterChange}
-                className="w-full pl-3 pr-7 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50 appearance-none">
+                className="w-full pl-3 pr-7 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent bg-gray-50 appearance-none">
                 <option value="all">Tous</option>
                 <option value="Espece">Espèce</option>
                 <option value="Cheque">Chèque</option>
@@ -332,7 +332,7 @@ const ReportGenerator: React.FC = () => {
             <label className="block text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Utilisateur</label>
             <div className="relative">
               <select name="createdBy" value={filters.createdBy} onChange={handleFilterChange}
-                className="w-full pl-3 pr-7 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50 appearance-none">
+                className="w-full pl-3 pr-7 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent bg-gray-50 appearance-none">
                 <option value="all">Tous</option>
                 {uniqueUsers.map(u => <option key={u} value={u}>{u}</option>)}
               </select>
@@ -343,13 +343,13 @@ const ReportGenerator: React.FC = () => {
           <div>
             <label className="block text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Du</label>
             <input type="date" name="dateFrom" value={filters.dateFrom} onChange={handleFilterChange}
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50" />
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent bg-gray-50" />
           </div>
 
           <div>
             <label className="block text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Au</label>
             <input type="date" name="dateTo" value={filters.dateTo} onChange={handleFilterChange}
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50" />
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent bg-gray-50" />
           </div>
         </div>
       </div>

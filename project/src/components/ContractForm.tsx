@@ -1079,20 +1079,8 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div>
       <div className="bg-white rounded-3xl shadow-2xl shadow-emerald-100/60 border border-slate-100 overflow-hidden">
-        <div className="bg-gradient-to-r from-black via-gray-900 to-emerald-900 px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-              <FileText className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-300" />
-            </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold text-white">Nouveau Contrat</h2>
-              <p className="text-emerald-200/70 text-xs sm:text-sm mt-0.5">Créer ou enregistrer une opération</p>
-            </div>
-          </div>
-        </div>
-
         <div className="p-4 sm:p-6 lg:p-8">
         <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
           {/* Type et Branche */}
@@ -1139,7 +1127,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                   }));
                   setMessage('');
                 }}
-                className="w-full p-2 sm:p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 bg-white text-sm sm:text-base"
+                className="w-full p-2 sm:p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white text-sm sm:text-base"
                 required
               >
                 <option value="Affaire">Affaire</option>
@@ -1159,7 +1147,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                 value={formData.branch}
                 onChange={handleInputChange}
                 disabled={isRetourTechniqueMode || isRetourContentieuxMode}
-                className="w-full p-2 sm:p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 bg-white text-sm sm:text-base"
+                className="w-full p-2 sm:p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white text-sm sm:text-base"
                 required
               >
                 <option value="Auto">Auto</option>
@@ -1188,7 +1176,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                       setSelectedYear(e.target.value);
                       setSelectedMonth('');
                     }}
-                    className="w-full p-3 border border-blue-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white"
+                    className="w-full p-3 border border-blue-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white"
                   >
                     <option value="">Choisir une année...</option>
                     {availableYears.map((year, index) => (
@@ -1205,7 +1193,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                     value={selectedMonth}
                     onChange={(e) => setSelectedMonth(e.target.value)}
                     disabled={!selectedYear}
-                    className="w-full p-3 border border-blue-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    className="w-full p-3 border border-blue-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white disabled:bg-gray-100 disabled:cursor-not-allowed"
                   >
                     <option value="">Choisir un mois...</option>
                     {availableMonths
@@ -1238,7 +1226,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                 onChange={handleInputChange}
                 onBlur={formData.type === 'Affaire' ? handleCheckAffaireDuplicate : undefined}
                 disabled={isRetourTechniqueMode || isRetourContentieuxMode}
-                className="flex-1 p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 bg-white"
+                className="flex-1 p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white"
                 placeholder="Entrez le numéro de contrat"
                 required
               />
@@ -1278,7 +1266,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                 value={formData.dateEcheance}
                 onChange={handleInputChange}
                 disabled={isRetourTechniqueMode || isRetourContentieuxMode}
-                className="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 bg-white"
+                className="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white"
                 required
               />
             </div>
@@ -1439,7 +1427,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                 disabled={isRetourTechniqueMode || isRetourContentieuxMode}
                 pattern="\+216[0-9]{8}"
                 maxLength={12}
-                className="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 bg-white"
+                className="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white"
                 placeholder="+21623502362"
                 title="Format: +216 suivi de 8 chiffres (ex: +21623502362)"
                 required
@@ -1506,7 +1494,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                   name="numeroAttestation"
                   value={formData.numeroAttestation}
                   onChange={handleInputChange}
-                  className="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 bg-white"
+                  className="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white"
                   placeholder="Ex: 12345"
                   required
                 />
@@ -1532,7 +1520,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                 name="paymentMode"
                 value={formData.paymentMode}
                 onChange={handleInputChange}
-                className="w-full p-2 sm:p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 bg-white text-sm sm:text-base"
+                className="w-full p-2 sm:p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white text-sm sm:text-base"
                 required
               >
                 <option value="Espece">Espèce</option>
@@ -1549,7 +1537,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                 name="paymentType"
                 value={formData.paymentType}
                 onChange={handleInputChange}
-                className="w-full p-2 sm:p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 bg-white text-sm sm:text-base"
+                className="w-full p-2 sm:p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white text-sm sm:text-base"
                 required
               >
                 <option value="Au comptant">Au comptant</option>
@@ -1576,7 +1564,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                     name="numeroCheque"
                     value={formData.numeroCheque}
                     onChange={handleInputChange}
-                    className="w-full p-3 border border-blue-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white"
+                    className="w-full p-3 border border-blue-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white"
                     placeholder="Numéro du chèque"
                   />
                 </div>
@@ -1590,7 +1578,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                     name="banque"
                     value={formData.banque}
                     onChange={handleInputChange}
-                    className="w-full p-3 border border-blue-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white"
+                    className="w-full p-3 border border-blue-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white"
                     placeholder="Nom de la banque"
                   />
                 </div>
@@ -1607,7 +1595,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                     onChange={handleInputChange}
                     min={new Date().toISOString().split('T')[0]}
                     max={new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
-                    className="w-full p-3 border border-blue-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white"
+                    className="w-full p-3 border border-blue-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white"
                   />
                   <p className="text-xs text-blue-600 mt-1">
                     Date entre aujourd'hui et {new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString('fr-FR')}
@@ -1704,7 +1692,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
                 value={formData.customCreatedAt}
                 onChange={handleInputChange}
                 disabled={isRetourTechniqueMode || isRetourContentieuxMode}
-                className="w-full p-3 border border-purple-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all duration-200 bg-white"
+                className="w-full p-3 border border-purple-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white"
               />
               <p className="text-xs text-purple-600 mt-1">
                 Laisser vide pour utiliser la date de session automatique
@@ -1758,7 +1746,7 @@ const ContractForm: React.FC<ContractFormProps> = ({ username }) => {
             <button
               type="submit"
               disabled={isLoading}
-              className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-semibold py-2 sm:py-3 px-4 sm:px-8 rounded-xl transition-all duration-200 flex items-center space-x-2 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:transform-none text-sm sm:text-base"
+              className="bg-emerald-700 hover:bg-emerald-800 disabled: disabled: text-white font-semibold py-2 sm:py-3 px-4 sm:px-8 rounded-xl transition-all duration-200 flex items-center space-x-2 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:transform-none text-sm sm:text-base"
             >
               {isLoading ? (
                 <>

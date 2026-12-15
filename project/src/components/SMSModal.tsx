@@ -211,7 +211,7 @@ const SMSModal: React.FC<SMSModalProps> = ({ isOpen, onClose, credit }) => {
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
               placeholder="Ex: 20123456 ou 21620123456"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
             />
             <p className="text-xs text-gray-500 mt-1">
               Format: 8 chiffres ou avec préfixe international 216
@@ -350,7 +350,7 @@ const SMSModal: React.FC<SMSModalProps> = ({ isOpen, onClose, credit }) => {
             <button
               onClick={handleSendSMS}
               disabled={isSending || !phoneNumber || !message || !dateLimite}
-              className="flex-1 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center justify-center space-x-2"
+              className="flex-1 px-4 py-3 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center justify-center space-x-2"
             >
               {isSending ? (
                 <>

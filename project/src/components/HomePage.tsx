@@ -660,31 +660,8 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">
-                  <TrendingUp className="w-6 h-6 text-white" />
-                </div>
-                <span className="text-xl font-bold text-gray-800">Dashboard</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-3 px-4 py-2 bg-gray-100 rounded-lg">
-                <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-semibold">
-                  {username?.charAt(0).toUpperCase()}
-                </div>
-                <span className="text-sm font-medium text-gray-700">{username}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-6 py-8">
+    <div>
+      <div>
         {showCreditAlert && creditsDueToday.length > 0 && (
           <div
             className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[9999] p-4"
@@ -826,7 +803,7 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
             }}
           >
             <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
-              <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-6 rounded-t-2xl flex items-center justify-between">
+              <div className="bg-gradient-to-r from-emerald-900 to-emerald-700 text-white p-6 rounded-t-2xl flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <AlertCircle className="w-10 h-10" />
                   <div>
@@ -912,7 +889,7 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
                 <div className="mt-6 flex justify-center">
                   <button
                     onClick={() => { setShowTaskAlert(false); setTimeout(openPromoBanner, 300); }}
-                    className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold transition-colors"
+                    className="px-8 py-3 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 font-semibold transition-colors"
                   >
                     Fermer
                   </button>
@@ -1034,11 +1011,6 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
         )}
 
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900 mb-1">Tableau de bord des Termes</h1>
-          <p className="text-sm text-gray-600">Vue d'ensemble des paiements et échéances</p>
-        </div>
-
-        <div className="mb-6">
           <TaskManagement
             currentUser={username || 'Inconnu'}
             sessionId={currentSessionId}
@@ -1056,7 +1028,7 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 mb-6 overflow-hidden">
           <div
             onClick={() => setRemarqueCollapsed(!remarqueCollapsed)}
-            className="flex items-center justify-between gap-3 px-6 py-4 cursor-pointer bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 transition-colors"
+            className="flex items-center justify-between gap-3 px-6 py-4 cursor-pointer bg-gradient-to-r from-emerald-900 to-emerald-700 hover:from-emerald-950 hover:to-emerald-800 transition-colors"
           >
             <div className="flex items-center gap-3 flex-wrap">
               <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
@@ -1291,7 +1263,7 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
                   setSelectedYear(e.target.value);
                   setSelectedMonth('');
                 }}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white"
               >
                 <option value="">Choisir une année...</option>
                 {availableYears.map((year, index) => (
@@ -1308,7 +1280,7 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
                 disabled={!selectedYear}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white disabled:bg-gray-100 disabled:cursor-not-allowed"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white disabled:bg-gray-100 disabled:cursor-not-allowed"
               >
                 <option value="">Choisir un mois...</option>
                 {availableMonths
@@ -1326,7 +1298,7 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
               <select
                 value={daysFilter}
                 onChange={(e) => setDaysFilter(parseInt(e.target.value))}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-white"
               >
                 <option value={7}>7 jours</option>
                 <option value={15}>15 jours</option>
@@ -1684,14 +1656,14 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
                     placeholder="Rechercher par N° contrat, nom assuré ou date d'échéance..."
                     value={searchUpcoming}
                     onChange={(e) => setSearchUpcoming(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all"
                   />
                   {selectedUpcoming.size > 0 && (
                     <div className="mt-3 flex items-center gap-3 bg-blue-50 border border-blue-200 rounded-lg px-4 py-2.5">
                       <span className="text-sm font-medium text-blue-700">{selectedUpcoming.size} sélectionné{selectedUpcoming.size > 1 ? 's' : ''}</span>
                       <button
                         onClick={() => openSmsForSelection('upcoming', filterTermes(upcomingTermes, searchUpcoming))}
-                        className="ml-auto flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-1.5 rounded-lg transition-colors"
+                        className="ml-auto flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium px-4 py-1.5 rounded-lg transition-colors"
                       >
                         <Send className="w-3.5 h-3.5" />
                         Envoyer SMS
@@ -1714,7 +1686,7 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
                             type="checkbox"
                             checked={(() => { const t = filterTermes(upcomingTermes, searchUpcoming); return t.length > 0 && t.every(x => selectedUpcoming.has(termeKey(x))); })()}
                             onChange={() => toggleSelectAll('upcoming', filterTermes(upcomingTermes, searchUpcoming))}
-                            className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                            className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-emerald-600"
                           />
                         </th>
                         <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">N° Contrat</th>
@@ -1746,7 +1718,7 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
                                 type="checkbox"
                                 checked={selectedUpcoming.has(termeKey(terme))}
                                 onChange={() => toggleSelection('upcoming', termeKey(terme))}
-                                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-emerald-600"
                               />
                             </td>
                             <td className="px-4 py-3 text-sm font-medium">{terme.numero_contrat}</td>
@@ -1948,14 +1920,13 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
               </div>
 
               {/* Body */}
-              <div className="flex flex-1 min-h-0 overflow-hidden">
+              <div className="flex flex-1 min-h-0 flex-col overflow-y-auto sm:flex-row sm:overflow-hidden">
                 {/* Left — full image, no crop */}
-                <div className="w-[55%] flex-shrink-0 bg-gray-50 border-r border-gray-200 flex flex-col items-center justify-center p-5">
+                <div className="w-full sm:w-[55%] flex-shrink-0 bg-gray-50 border-r border-gray-200 flex flex-col items-center justify-center p-5">
                   <img
                     src={`/images/image${promoImageIndex}.jpeg`}
                     alt="Promo"
-                    className="w-full h-full object-contain rounded-xl"
-                    style={{ maxHeight: '420px' }}
+                    className="w-full max-h-48 sm:max-h-[420px] sm:h-full object-contain rounded-xl"
                   />
                   {/* Dot nav */}
                   <div className="flex justify-center gap-2 mt-4 flex-shrink-0">
@@ -1974,7 +1945,7 @@ const HomePage: React.FC<HomePageProps> = ({ username }) => {
                 </div>
 
                 {/* Right — rewards */}
-                <div className="flex-1 flex flex-col p-6 overflow-y-auto bg-white">
+                <div className="flex-1 flex flex-col p-6 sm:overflow-y-auto bg-white">
                   <h3 className="text-lg font-bold text-gray-900 mb-1">Vos récompenses</h3>
                   <p className="text-sm text-emerald-600 mb-5">Réalisez vos objectifs pour débloquer :</p>
 

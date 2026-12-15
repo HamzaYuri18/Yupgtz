@@ -142,10 +142,9 @@ const TermeSearch: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-6">
-      <div className="flex items-center justify-between mb-5">
-        <h2 className="text-2xl font-bold text-gray-900">Recherche Terme</h2>
-        <div className="flex items-center space-x-3">
+    <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+      <div className="flex items-center justify-end mb-5">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => setShowTermeRetour(true)}
             className="flex items-center space-x-2 px-4 py-2 bg-amber-600 text-white font-semibold rounded-lg hover:bg-amber-700 transition-colors shadow-lg"
@@ -196,7 +195,7 @@ const TermeSearch: React.FC = () => {
 
         <button
           onClick={handleSearch}
-          className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline flex items-center space-x-2"
+          className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline flex items-center space-x-2"
           disabled={loading}
         >
           <Search className="w-5 h-5" />

@@ -1689,13 +1689,13 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                     type="text"
                     value={newDepense.numero_contrat}
                     onChange={(e) => setNewDepense({...newDepense, numero_contrat: e.target.value})}
-                    className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                     placeholder="Ex: 12345"
                   />
                   <button
                     onClick={handleSearchContract}
                     disabled={searchingContract}
-                    className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
+                    className="bg-emerald-700 hover:bg-emerald-800 disabled:bg-blue-300 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
                   >
                     {searchingContract ? (
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -1729,7 +1729,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
               <select
                 value={newDepense.type_paiement}
                 onChange={(e) => setNewDepense({...newDepense, type_paiement: e.target.value})}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
               >
                 <option value="Espece">Espèce</option>
                 <option value="Cheque">Chèque</option>
@@ -1746,7 +1746,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                       type="text"
                       value={newDepense.numero_cheque}
                       onChange={(e) => setNewDepense({...newDepense, numero_cheque: e.target.value})}
-                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                       placeholder="Numéro du chèque"
                     />
                   </div>
@@ -1756,7 +1756,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                       type="text"
                       value={newDepense.titulaire_cheque}
                       onChange={(e) => setNewDepense({...newDepense, titulaire_cheque: e.target.value})}
-                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                       placeholder="Nom du titulaire"
                     />
                   </div>
@@ -1766,7 +1766,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                       type="text"
                       value={newDepense.banque}
                       onChange={(e) => setNewDepense({...newDepense, banque: e.target.value})}
-                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                       placeholder="Nom de la banque"
                     />
                   </div>
@@ -1776,7 +1776,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                       type="date"
                       value={newDepense.date_encaissement_prevue}
                       onChange={(e) => setNewDepense({...newDepense, date_encaissement_prevue: e.target.value})}
-                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                     />
                   </div>
                 </div>
@@ -1825,13 +1825,13 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                     type="text"
                     value={newDepense.numero_contrat}
                     onChange={(e) => setNewDepense({...newDepense, numero_contrat: e.target.value})}
-                    className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                     placeholder="Ex: CI..."
                   />
                   <button
                     onClick={handleSearchAvance}
                     disabled={searchingContract}
-                    className="bg-purple-600 hover:bg-purple-700 disabled:bg-purple-300 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
+                    className="bg-emerald-700 hover:bg-emerald-800 disabled:bg-purple-300 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
                   >
                     {searchingContract ? (
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -1882,7 +1882,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
 
       {/* Filtre par mois et bouton dépenses récupérables */}
       <div className="bg-white rounded-lg p-4 mb-4 border border-red-200">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Calendar className="w-5 h-5 text-red-600" />
             <label className="text-sm font-medium text-gray-700">Filtrer par:</label>
@@ -2076,7 +2076,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
         <div className="flex items-center space-x-2">
           <button
             onClick={() => setShowRecetteDateFilter(!showRecetteDateFilter)}
-            className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="flex items-center space-x-2 px-4 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors"
           >
             <Calendar className="w-4 h-4" />
             <span>{showRecetteDateFilter ? 'Session' : 'Filtrer'}</span>
@@ -2217,7 +2217,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                     <select
                       value={avanceClientSearch.mois}
                       onChange={(e) => setAvanceClientSearch({ ...avanceClientSearch, mois: parseInt(e.target.value) })}
-                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                     >
                       {MOIS_OPTIONS.map(m => (
                         <option key={m.value} value={m.value}>{m.label}</option>
@@ -2230,7 +2230,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                       type="number"
                       value={avanceClientSearch.annee}
                       onChange={(e) => setAvanceClientSearch({ ...avanceClientSearch, annee: e.target.value })}
-                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                     />
                   </div>
                   <div className="md:col-span-2">
@@ -2241,13 +2241,13 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                         value={avanceClientSearch.numContrat}
                         onChange={(e) => setAvanceClientSearch({ ...avanceClientSearch, numContrat: e.target.value })}
                         onKeyDown={(e) => e.key === 'Enter' && handleSearchAvanceClientContrat()}
-                        className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                         placeholder="CI..."
                       />
                       <button
                         onClick={handleSearchAvanceClientContrat}
                         disabled={avanceClientSearching}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 disabled:opacity-50"
+                        className="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg flex items-center space-x-2 disabled:opacity-50"
                       >
                         <Search className="w-4 h-4" />
                       </button>
@@ -2343,7 +2343,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleShowAvanceDetails(recette)}
-                          className="flex items-center gap-1 px-2.5 py-1 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                          className="flex items-center gap-1 px-2.5 py-1 bg-emerald-700 text-white text-xs font-medium rounded-lg hover:bg-emerald-800 transition-colors"
                           title="Voir les details"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -2453,7 +2453,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                 <button
                   onClick={handleSearchAvancePrime}
                   disabled={avanceDetailLoading}
-                  className="mt-3 flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm disabled:opacity-50"
+                  className="mt-3 flex items-center gap-1.5 px-4 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors text-sm disabled:opacity-50"
                 >
                   <Search className="w-4 h-4" />
                   {avanceDetailLoading ? 'Recherche...' : 'Rechercher la prime'}
@@ -2531,7 +2531,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
           <button
             onClick={handleSyncRistournesToRapport}
             disabled={syncingRistournesRapport}
-            className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center space-x-2 px-4 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <RefreshCw className={`w-4 h-4 ${syncingRistournesRapport ? 'animate-spin' : ''}`} />
             <span>{syncingRistournesRapport ? 'Synchronisation...' : 'Sync Rapport'}</span>
@@ -2557,7 +2557,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
           <h4 className="font-medium text-purple-700">Nouvelle Ristourne</h4>
           <button
             onClick={() => setShowRistourneSearch(true)}
-            className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+            className="flex items-center space-x-2 px-4 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors"
           >
             <Search className="w-4 h-4" />
             <span>Chercher Ristourne</span>
@@ -2576,7 +2576,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                     type="text"
                     value={ristourneSearchInput.numContrat}
                     onChange={(e) => setRistourneSearchInput({ ...ristourneSearchInput, numContrat: e.target.value })}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                     placeholder="Numéro de contrat"
                   />
                 </div>
@@ -2586,7 +2586,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                     type="date"
                     value={ristourneSearchInput.date}
                     onChange={(e) => setRistourneSearchInput({ ...ristourneSearchInput, date: e.target.value })}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -2597,7 +2597,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                     max="0"
                     value={ristourneSearchInput.primeEmise}
                     onChange={(e) => setRistourneSearchInput({ ...ristourneSearchInput, primeEmise: e.target.value })}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                     placeholder="Ex : -120.000"
                   />
                   <p className="text-xs text-amber-600 mt-1">⚠️ La prime (montant) doit être négative.</p>
@@ -2613,7 +2613,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                 <button
                   onClick={handleSearchRistourne}
                   disabled={ristourneSearching}
-                  className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50"
+                  className="flex items-center space-x-2 px-4 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors disabled:opacity-50"
                 >
                   <Search className="w-4 h-4" />
                   <span>{ristourneSearching ? 'Recherche...' : 'Rechercher'}</span>
@@ -2680,7 +2680,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                 <select
                   value={newRistourne.type_paiement}
                   onChange={(e) => setNewRistourne({...newRistourne, type_paiement: e.target.value as any})}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 >
                   <option value="Espece">Espèce</option>
                   <option value="Cheque">Chèque</option>
@@ -2693,7 +2693,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                 <select
                   value={newRistourne.type_ristourne}
                   onChange={(e) => setNewRistourne({...newRistourne, type_ristourne: e.target.value as 'BNS' | 'Ristourne'})}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 >
                   <option value="Ristourne">Ristourne</option>
                   <option value="BNS">BNS</option>
@@ -2709,7 +2709,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
 
             <button
               onClick={handleSaveRistourne}
-              className="mt-4 bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 flex items-center space-x-2"
+              className="mt-4 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 flex items-center space-x-2"
             >
               <Save className="w-4 h-4" />
               <span>Enregistrer</span>
@@ -2738,7 +2738,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                   return !v;
                 });
               }}
-              className="flex items-center space-x-2 px-3 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-sm"
+              className="flex items-center space-x-2 px-3 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors text-sm"
             >
               <span>{showAvenantPDFPanel ? 'Masquer' : 'Afficher'}</span>
             </button>
@@ -2780,7 +2780,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                   type="date"
                   value={avenantPDFDateFilter.dateFrom}
                   onChange={(e) => setAvenantPDFDateFilter(f => ({ ...f, dateFrom: e.target.value }))}
-                  className="p-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="p-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 />
               </div>
               <div>
@@ -2789,12 +2789,12 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                   type="date"
                   value={avenantPDFDateFilter.dateTo}
                   onChange={(e) => setAvenantPDFDateFilter(f => ({ ...f, dateTo: e.target.value }))}
-                  className="p-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="p-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 />
               </div>
               <button
                 onClick={() => loadAvenantPDF(1, avenantPDFDateFilter.dateFrom, avenantPDFDateFilter.dateTo)}
-                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-sm"
+                className="px-4 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors text-sm"
               >
                 Filtrer
               </button>
@@ -2909,7 +2909,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                                       setMarkPaidDate(new Date().toISOString().split('T')[0]);
                                       setMarkPaidError('');
                                     }}
-                                    className="px-3 py-1.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs font-medium"
+                                    className="px-3 py-1.5 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors text-xs font-medium"
                                   >
                                     Marquer payé
                                   </button>
@@ -2963,7 +2963,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
         <div className="flex items-center space-x-2">
           <button
             onClick={() => setShowSinistreDateFilter(!showSinistreDateFilter)}
-            className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="flex items-center space-x-2 px-4 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors"
           >
             <Calendar className="w-4 h-4" />
             <span>{showSinistreDateFilter ? 'Session' : 'Filtrer'}</span>
@@ -3628,11 +3628,6 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
   return (
     <div className="max-w-7xl mx-auto">
       <div className="bg-white rounded-lg shadow-lg p-6">
-        <div className="flex items-center space-x-3 mb-6">
-          <DollarSign className="w-6 h-6 text-blue-600" />
-          <h2 className="text-2xl font-bold text-gray-900">Gestion Financière</h2>
-        </div>
-
         {/* Navigation des sections */}
         <div className="flex flex-wrap gap-2 mb-6">
           {sections.map((section) => {
@@ -3696,7 +3691,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
                 type="date"
                 value={markPaidDate}
                 onChange={(e) => setMarkPaidDate(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none"
               />
             </div>
             {markPaidError && (
@@ -3713,7 +3708,7 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
               <button
                 onClick={handleMarkAvenantPaid}
                 disabled={markPaidSaving}
-                className="flex-1 px-4 py-2.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors"
+                className="flex-1 px-4 py-2.5 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 disabled:opacity-50 transition-colors"
               >
                 {markPaidSaving ? 'Enregistrement…' : 'Enregistrer'}
               </button>

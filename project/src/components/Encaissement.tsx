@@ -1062,16 +1062,14 @@ const Encaissement: React.FC<EncaissementProps> = ({ username }) => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6 bg-white rounded-lg shadow-lg">
-      <div className="mb-8">
-        <div className="flex justify-between items-center">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center">
-              <DollarSign className="w-6 h-6 mr-2 text-green-600" />
-              Encaissement
-            </h2>
-            <p className="text-gray-600">Saisie des encaissements par numéro de contrat et échéance</p>
-          </div>
+    <div className="p-4 sm:p-6 bg-white rounded-lg shadow-lg">
+      <div className="mb-5">
+        <div className="flex justify-between items-center gap-3">
+          {username && (
+            <p className="text-sm text-slate-600">
+              Utilisateur connecté : <span className="font-semibold text-slate-900">{username}</span>
+            </p>
+          )}
           <button
             onClick={refreshStats}
             disabled={refreshing}
@@ -1082,11 +1080,6 @@ const Encaissement: React.FC<EncaissementProps> = ({ username }) => {
             {refreshing ? 'Synchronisation...' : 'Actualiser TERME & RP'}
           </button>
         </div>
-        {username && (
-          <p className="text-sm text-blue-600 mt-1">
-            Utilisateur connecté : {username}
-          </p>
-        )}
       </div>
 
       {/* Bannière de vérification de date avec statut de session */}
@@ -1193,7 +1186,7 @@ const Encaissement: React.FC<EncaissementProps> = ({ username }) => {
               type="text"
               value={numeroContrat}
               onChange={handleNumeroContratChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600"
               placeholder="Saisir le numéro de contrat (sans espaces)"
             />
             <p className="text-xs text-gray-500 mt-1">Les espaces seront automatiquement supprimés</p>
@@ -1207,14 +1200,14 @@ const Encaissement: React.FC<EncaissementProps> = ({ username }) => {
               type="date"
               value={echeance}
               onChange={(e) => setEcheance(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
         </div>
         <button
           onClick={searchTerme}
           disabled={loading || !numeroContrat || !echeance}
-          className="flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+          className="flex items-center justify-center px-4 py-2 bg-emerald-700 text-white rounded-md hover:bg-emerald-800 disabled:bg-gray-400 disabled:cursor-not-allowed"
         >
           <Search className="w-4 h-4 mr-2" />
           {loading ? 'Recherche...' : 'Rechercher'}
@@ -1295,7 +1288,7 @@ const Encaissement: React.FC<EncaissementProps> = ({ username }) => {
                 type="checkbox"
                 checked={useCustomDate}
                 onChange={(e) => setUseCustomDate(e.target.checked)}
-                className="mr-2 rounded text-purple-600 focus:ring-purple-500"
+                className="mr-2 rounded text-purple-600 focus:ring-emerald-600"
               />
               Utiliser une date personnalisée
             </label>
@@ -1312,13 +1305,13 @@ const Encaissement: React.FC<EncaissementProps> = ({ username }) => {
                 type="date"
                 value={customSessionDate}
                 onChange={(e) => setCustomSessionDate(e.target.value)}
-                className="w-full px-3 py-2 border border-purple-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                className="w-full px-3 py-2 border border-purple-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
             <div className="flex space-x-2">
               <button
                 onClick={applyDateFilter}
-                className="flex items-center px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition-colors"
+                className="flex items-center px-4 py-2 bg-emerald-700 text-white rounded-md hover:bg-emerald-800 transition-colors"
               >
                 <Filter className="w-4 h-4 mr-2" />
                 Appliquer
@@ -1492,7 +1485,7 @@ const Encaissement: React.FC<EncaissementProps> = ({ username }) => {
           <button
             onClick={() => exportRangeToExcel('encaissements_range')}
             disabled={!dateDebut || !dateFin || exportRangeLoading === 'encaissements_range'}
-            className="flex items-center justify-center px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg"
+            className="bg-emerald-700 hover:bg-emerald-800 flex items-center justify-center px-4 py-3 text-white rounded-lg disabled: disabled: disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg"
           >
             <Download className="w-5 h-5 mr-2" />
             {exportRangeLoading === 'encaissements_range' ? 'Export en cours...' : 'Exporter Encaissements'}

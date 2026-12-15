@@ -198,7 +198,7 @@ const CreditPaymentModal: React.FC<CreditPaymentModalProps> = ({
                     type="text"
                     value={numeroCheque}
                     onChange={(e) => setNumeroCheque(e.target.value)}
-                    className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm"
+                    className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 text-sm"
                     placeholder="1234567"
                   />
                 </div>
@@ -208,7 +208,7 @@ const CreditPaymentModal: React.FC<CreditPaymentModalProps> = ({
                     type="text"
                     value={banque}
                     onChange={(e) => setBanque(e.target.value)}
-                    className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm"
+                    className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 text-sm"
                     placeholder="BIAT"
                   />
                 </div>
@@ -221,7 +221,7 @@ const CreditPaymentModal: React.FC<CreditPaymentModalProps> = ({
                   type="date"
                   value={dateEncaissementPrevue}
                   onChange={(e) => setDateEncaissementPrevue(e.target.value)}
-                  className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm"
+                  className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 text-sm"
                 />
               </div>
             </div>
@@ -239,7 +239,7 @@ const CreditPaymentModal: React.FC<CreditPaymentModalProps> = ({
                 type="date"
                 value={customDatePaiement}
                 onChange={(e) => setCustomDatePaiement(e.target.value)}
-                className="w-full p-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-sm bg-white"
+                className="w-full p-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 text-sm bg-white"
               />
               <p className="text-xs text-purple-600 mt-1">
                 Laisser vide pour utiliser la date d'aujourd'hui

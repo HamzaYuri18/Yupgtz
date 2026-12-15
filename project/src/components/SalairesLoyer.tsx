@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { DollarSign, Check, X, Save, Briefcase, Home as HomeIcon, Filter } from 'lucide-react';
+import { Check, X, Save, Briefcase, Home as HomeIcon, Filter } from 'lucide-react';
 import {
   SalaireLoyer,
   getAllSalairesLoyers,
@@ -170,16 +170,15 @@ export default function SalairesLoyer() {
         <div className="px-6 py-4 border-b border-gray-200">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center space-x-3">
-              <DollarSign className="w-6 h-6 text-blue-600" />
-              <h2 className="text-xl font-bold text-gray-800">Salaires et Loyer</h2>
-              <span className="text-sm text-gray-400">({filtered.length} période{filtered.length > 1 ? 's' : ''})</span>
+              <h2 className="text-lg font-semibold text-slate-900">Périodes</h2>
+              <span className="text-sm text-gray-400">({filtered.length})</span>
             </div>
             <div className="flex items-center space-x-2">
               <Filter className="w-4 h-4 text-gray-400 shrink-0" />
               <select
                 value={filterMonth}
                 onChange={e => setFilterMonth(Number(e.target.value))}
-                className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
               >
                 {MONTH_NAMES.map((m, i) => (
                   <option key={i} value={i}>{m}</option>
@@ -188,7 +187,7 @@ export default function SalairesLoyer() {
               <select
                 value={filterYear}
                 onChange={e => setFilterYear(Number(e.target.value))}
-                className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
               >
                 <option value={0}>Toutes années</option>
                 {yearOptions.map(y => (
@@ -353,7 +352,7 @@ export default function SalairesLoyer() {
                                       ? { ...editData, montant_salaires: val }
                                       : { ...editData, montant_loyer: val });
                                   }}
-                                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
                                 />
                               </div>
                               <div>
@@ -368,7 +367,7 @@ export default function SalairesLoyer() {
                                       ? { ...editData, statut_salaires: val }
                                       : { ...editData, statut_loyer: val });
                                   }}
-                                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
                                 >
                                   <option value="false">Non liquidé</option>
                                   <option value="true">Liquidé</option>
@@ -387,7 +386,7 @@ export default function SalairesLoyer() {
                                       : { ...editData, mode_liquidation_loyer: val });
                                   }}
                                   disabled={editType === 'salaires' ? !editData.statut_salaires : !editData.statut_loyer}
-                                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 disabled:bg-gray-100 disabled:cursor-not-allowed"
                                 >
                                   <option value="">Sélectionner...</option>
                                   <option value="Compensation sur commission">Compensation sur commission</option>
@@ -409,7 +408,7 @@ export default function SalairesLoyer() {
                                       : { ...editData, date_liquidation_loyer: val });
                                   }}
                                   disabled={editType === 'salaires' ? !editData.statut_salaires : !editData.statut_loyer}
-                                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 disabled:bg-gray-100 disabled:cursor-not-allowed"
                                 />
                               </div>
                             </div>
@@ -421,7 +420,7 @@ export default function SalairesLoyer() {
                                   onChange={e => setEditData({ ...editData, remarques_salaires: e.target.value || null })}
                                   rows={2}
                                   placeholder="Note libre sur ce salaire..."
-                                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 resize-none"
                                 />
                               </div>
                             )}

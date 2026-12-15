@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, CreditCard as Edit2, Check, X, DollarSign, TrendingDown, TrendingUp, Download, Filter, Heart, Unlock, Eye, Users } from 'lucide-react';
+import { CreditCard as Edit2, Check, X, DollarSign, TrendingDown, TrendingUp, Download, Filter, Heart, Unlock, Eye, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { expensesSupabase } from '../lib/expensesSupabase';
 import * as XLSX from 'xlsx';
@@ -521,16 +521,7 @@ const EtatCommissions: React.FC = () => {
     <div className="space-y-6">
       {/* Header + filters */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-lg flex items-center justify-center">
-              <Calendar className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-gray-900">Etat des Commissions</h2>
-              <p className="text-sm text-gray-500">Gestion des commissions par quinzaine</p>
-            </div>
-          </div>
+        <div className="flex items-center justify-end">
           <button
             onClick={loadQuinzaines}
             disabled={loading}
@@ -543,12 +534,12 @@ const EtatCommissions: React.FC = () => {
         {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">{error}</div>}
         {success && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-600 text-sm">{success}</div>}
 
-        <div className="flex items-center space-x-4 mt-4">
+        <div className="flex flex-wrap items-end gap-4 mt-4">
           <div className="flex items-center space-x-2">
             <Filter className="w-4 h-4 text-gray-500" />
             <span className="text-sm font-medium text-gray-700">Filtres:</span>
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-[9rem]">
             <label className="block text-xs font-medium text-gray-600 mb-1">Année</label>
             <select
               value={filterAnnee}
@@ -561,7 +552,7 @@ const EtatCommissions: React.FC = () => {
               ))}
             </select>
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-[9rem]">
             <label className="block text-xs font-medium text-gray-600 mb-1">Quinzaine</label>
             <select
               value={filterQuinzaine}
@@ -897,7 +888,7 @@ const EtatCommissions: React.FC = () => {
                           type="text" inputMode="decimal"
                           {...makeNumericInput(commissionLibInput, setCommissionLibInput, 'commission_liberee')}
                           placeholder="0.000"
-                          className="w-28 px-2 py-1 border border-violet-400 rounded text-right focus:outline-none focus:ring-2 focus:ring-violet-500 bg-violet-50 font-medium text-sm"
+                          className="w-28 px-2 py-1 border border-violet-400 rounded text-right focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-violet-50 font-medium text-sm"
                         />
                       ) : (
                         <span className={`font-semibold ${quinzaine.commission_liberee > 0 ? 'text-violet-600' : 'text-gray-400'}`}>

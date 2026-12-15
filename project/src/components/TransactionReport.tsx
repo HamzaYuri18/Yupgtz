@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Calendar, Download, TrendingUp, DollarSign, FileText, CreditCard, X, Search, ChevronRight, BarChart2, Filter, Receipt, AlertCircle, ArrowDownCircle, RefreshCw, Tag, User, Hash } from 'lucide-react';
+import { Calendar, Download, TrendingUp, DollarSign, FileText, CreditCard, X, Search, ChevronRight, BarChart2, Filter, Receipt, AlertCircle, ArrowDownCircle, RefreshCw, Tag } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getSession, getSessionDate } from '../utils/auth';
 import * as XLSX from 'xlsx';
 import DeleteMotifModal from './DeleteMotifModal';
+import TransactionSearchModal, { type SearchType } from './TransactionSearchModal';
 
 // PostgREST plafonne les lignes renvoyées par requête (souvent 1000) quel
 // que soit le .limit() demandé côté client : au-delà de ce plafond, seules
@@ -43,6 +44,7 @@ interface Transaction {
   date_paiement_prevue: string | null;
   cree_par: string;
   created_at: string;
+  date_operation?: string | null;
   echeance?: string;
   retour_type?: string | null;
   prime_avant_retour?: number | null;
@@ -230,11 +232,6 @@ const TransactionReport: React.FC = () => {
   const [pendingDeleteTransaction, setPendingDeleteTransaction] = useState<Transaction | null>(null);
 
   const [searchModalOpen, setSearchModalOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [searchType, setSearchType] = useState<'contrat' | 'assure'>('contrat');
-  const [searchResults, setSearchResults] = useState<Transaction[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState('');
 
   const hasAutoLoaded = useRef(false);
 
@@ -462,28 +459,16 @@ const TransactionReport: React.FC = () => {
       .some((namePart: string) => levenshteinDistance(namePart, normalizedTerm) <= 2);
   };
 
-  const handleTransactionSearch = async () => {
-    const term = searchTerm.trim();
-    if (!term) { setSearchError('Veuillez saisir un terme de recherche'); return; }
-    setSearching(true);
-    setSearchError('');
-    try {
-      const data = await fetchAllRapportRows((from, to) =>
-        searchType === 'contrat'
-          ? supabase.from('rapport').select('*').ilike('numero_contrat', `%${term}%`).order('created_at', { ascending: false }).range(from, to)
-          : supabase.from('rapport').select('*').not('assure', 'is', null).order('created_at', { ascending: false }).range(from, to)
-      );
-
-      const filteredData = searchType === 'assure'
-        ? (data || []).filter((transaction: { assure?: string | null }) => matchesInsuredName(transaction.assure, term))
-        : data || [];
-      const enriched = await enrichTransactions(filteredData);
-      setSearchResults(enriched);
-    } catch (err) {
-      setSearchError(`Erreur lors de la recherche: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setSearching(false);
-    }
+  const searchTransactions = async (searchType: SearchType, term: string): Promise<Transaction[]> => {
+    const data = await fetchAllRapportRows((from, to) =>
+      searchType === 'contrat'
+        ? supabase.from('rapport').select('*').ilike('numero_contrat', `%${term}%`).order('created_at', { ascending: false }).range(from, to)
+        : supabase.from('rapport').select('*').not('assure', 'is', null).order('created_at', { ascending: false }).range(from, to)
+    );
+    const filteredData = searchType === 'assure'
+      ? data.filter((transaction: { assure?: string | null }) => matchesInsuredName(transaction.assure, term))
+      : data;
+    return enrichTransactions(filteredData);
   };
 
   const handleSearch = async () => {
@@ -776,7 +761,7 @@ const TransactionReport: React.FC = () => {
     }
   };
 
-  const exportTransactions = (txs: Transaction[], label: string) => {
+  const exportTransactions = (txs: Transaction[], label: string, horsPeriode = false) => {
     if (txs.length === 0) return;
     const exportData = txs.map(t => ({
       'ID': t.id, 'Type': t.type,
@@ -793,7 +778,7 @@ const TransactionReport: React.FC = () => {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Transactions');
     const safeName = label.replace(/[^a-zA-Z0-9_\- ]/g, '').trim().replace(/\s+/g, '_');
-    XLSX.writeFile(wb, `${safeName}_${dateFrom}_au_${dateTo}.xlsx`);
+    XLSX.writeFile(wb, horsPeriode ? `${safeName}_${getSessionDate()}.xlsx` : `${safeName}_${dateFrom}_au_${dateTo}.xlsx`);
   };
 
   const formatCurrency = (amount: number) =>
@@ -811,58 +796,58 @@ const TransactionReport: React.FC = () => {
   const statCards = statistics ? [
     {
       label: 'Total Transactions', value: statistics.totalTransactions, sub: null,
-      icon: <Filter className="w-5 h-5" />, color: 'from-blue-500 to-blue-600', textColor: 'text-blue-100',
-      filter: () => transactions, accent: 'bg-blue-600', isCount: true
+      icon: <Filter className="w-5 h-5" />,
+      filter: () => transactions, accent: 'bg-blue-600'
     },
     {
       label: 'Total Primes', value: formatCurrency(statistics.totalPrime), sub: null,
-      icon: <TrendingUp className="w-5 h-5" />, color: 'from-emerald-500 to-emerald-600', textColor: 'text-emerald-100',
-      filter: () => transactions, accent: 'bg-emerald-600', isCount: false
+      icon: <TrendingUp className="w-5 h-5" />,
+      filter: () => transactions, accent: 'bg-emerald-600'
     },
     {
       label: 'Total Montants Espèces', value: formatCurrency(statistics.totalMontant), sub: null,
-      icon: <DollarSign className="w-5 h-5" />, color: 'from-green-500 to-green-600', textColor: 'text-green-100',
-      filter: () => transactions.filter(t => t.mode_paiement === 'Espece'), accent: 'bg-green-600', isCount: false
+      icon: <DollarSign className="w-5 h-5" />,
+      filter: () => transactions.filter(t => t.mode_paiement === 'Espece'), accent: 'bg-green-600'
     },
     {
       label: 'Total Crédits', value: formatCurrency(statistics.totalCredit), sub: `${statistics.countCredits} crédits`,
-      icon: <CreditCard className="w-5 h-5" />, color: 'from-orange-500 to-orange-600', textColor: 'text-orange-100',
-      filter: () => transactions.filter(t => !!t.montant_credit), accent: 'bg-orange-600', isCount: false
+      icon: <CreditCard className="w-5 h-5" />,
+      filter: () => transactions.filter(t => !!t.montant_credit), accent: 'bg-orange-600'
     },
     {
       label: 'Espèces Net', value: formatCurrency(statistics.totalEspecesNet), sub: `${statistics.countEspeces} opérations`,
-      icon: <DollarSign className="w-5 h-5" />, color: 'from-teal-500 to-teal-600', textColor: 'text-teal-100',
-      filter: () => transactions.filter(t => t.mode_paiement === 'Espece' && t.montant > 0), accent: 'bg-teal-600', isCount: false
+      icon: <DollarSign className="w-5 h-5" />,
+      filter: () => transactions.filter(t => t.mode_paiement === 'Espece' && t.montant > 0), accent: 'bg-teal-600'
     },
     {
       label: 'Total Chèques', value: formatCurrency(statistics.totalCheque), sub: `${statistics.countCheque} chèques`,
-      icon: <Receipt className="w-5 h-5" />, color: 'from-cyan-500 to-cyan-600', textColor: 'text-cyan-100',
-      filter: () => transactions.filter(t => t.mode_paiement === 'Cheque' && t.montant > 0), accent: 'bg-cyan-600', isCount: false
+      icon: <Receipt className="w-5 h-5" />,
+      filter: () => transactions.filter(t => t.mode_paiement === 'Cheque' && t.montant > 0), accent: 'bg-cyan-600'
     },
     {
       label: 'Total Dépenses', value: formatCurrency(statistics.totalDepenses), sub: `${statistics.countDepenses} dépenses`,
-      icon: <ArrowDownCircle className="w-5 h-5" />, color: 'from-red-500 to-red-600', textColor: 'text-red-100',
-      filter: () => transactions.filter(t => t.type === 'Dépense'), accent: 'bg-red-600', isCount: false
+      icon: <ArrowDownCircle className="w-5 h-5" />,
+      filter: () => transactions.filter(t => t.type === 'Dépense'), accent: 'bg-red-600'
     },
     {
       label: 'Paiements Crédits', value: formatCurrency(statistics.totalPaiementCredits), sub: `${statistics.countPaiementCredits} paiements`,
-      icon: <RefreshCw className="w-5 h-5" />, color: 'from-amber-500 to-amber-600', textColor: 'text-amber-100',
-      filter: () => transactions.filter(t => t.type === 'Paiement Crédit'), accent: 'bg-amber-600', isCount: false
+      icon: <RefreshCw className="w-5 h-5" />,
+      filter: () => transactions.filter(t => t.type === 'Paiement Crédit'), accent: 'bg-amber-600'
     },
     {
       label: 'Total Ristournes', value: formatCurrency(statistics.totalRistournes), sub: `${statistics.countRistournes} ristournes`,
-      icon: <Tag className="w-5 h-5" />, color: 'from-violet-500 to-violet-600', textColor: 'text-violet-100',
-      filter: () => transactions.filter(t => t.type === 'Ristourne'), accent: 'bg-violet-600', isCount: false
+      icon: <Tag className="w-5 h-5" />,
+      filter: () => transactions.filter(t => t.type === 'Ristourne'), accent: 'bg-violet-600'
     },
     {
       label: 'Total Sinistres', value: formatCurrency(statistics.totalSinistres), sub: `${statistics.countSinistres} sinistres`,
-      icon: <AlertCircle className="w-5 h-5" />, color: 'from-pink-500 to-pink-600', textColor: 'text-pink-100',
-      filter: () => transactions.filter(t => t.type === 'Sinistre'), accent: 'bg-pink-600', isCount: false
+      icon: <AlertCircle className="w-5 h-5" />,
+      filter: () => transactions.filter(t => t.type === 'Sinistre'), accent: 'bg-pink-600'
     },
     {
       label: 'Total Recettes', value: formatCurrency(statistics.totalRecettes), sub: `${statistics.countRecettes} recettes`,
-      icon: <BarChart2 className="w-5 h-5" />, color: 'from-sky-500 to-sky-600', textColor: 'text-sky-100',
-      filter: () => transactions.filter(t => t.type === 'Recette' || t.type === 'Recette Exceptionnelle'), accent: 'bg-sky-600', isCount: false
+      icon: <BarChart2 className="w-5 h-5" />,
+      filter: () => transactions.filter(t => t.type === 'Recette' || t.type === 'Recette Exceptionnelle'), accent: 'bg-sky-600'
     },
   ] : [];
 
@@ -870,24 +855,14 @@ const TransactionReport: React.FC = () => {
     <div className="space-y-6">
       {/* Search panel */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-sm">
-            <BarChart2 className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-gray-900">Rapport de Transactions</h2>
-            <p className="text-sm text-gray-500">Analysez vos transactions par période</p>
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-3 items-end">
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
           <div className="flex-1">
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Date du</label>
             <input
               type="date"
               value={dateFrom}
               onChange={e => setDateFrom(e.target.value)}
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
+              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent text-sm transition-all"
             />
           </div>
           <div className="flex-1">
@@ -896,13 +871,13 @@ const TransactionReport: React.FC = () => {
               type="date"
               value={dateTo}
               onChange={e => setDateTo(e.target.value)}
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
+              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent text-sm transition-all"
             />
           </div>
           <button
             onClick={handleSearch}
             disabled={loading}
-            className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white rounded-xl font-medium text-sm transition-all shadow-sm hover:shadow-md"
+            className="flex items-center gap-2 px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 disabled:bg-gray-300 text-white rounded-xl font-medium text-sm transition-all shadow-sm hover:shadow-md"
           >
             {loading ? (
               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -921,11 +896,11 @@ const TransactionReport: React.FC = () => {
             </button>
           )}
           <button
-            onClick={() => { setSearchModalOpen(true); setSearchResults([]); setSearchTerm(''); setSearchError(''); }}
-            className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium text-sm transition-all shadow-sm"
+            onClick={() => setSearchModalOpen(true)}
+            className="flex items-center gap-2 px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-medium text-sm transition-all shadow-sm"
           >
             <Search className="w-4 h-4" />
-            Rechercher Transaction
+            Rechercher une transaction
           </button>
         </div>
 
@@ -940,22 +915,21 @@ const TransactionReport: React.FC = () => {
       {/* Stats grid */}
       {statistics && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
             {statCards.map((card, idx) => (
               <button
                 key={idx}
                 onClick={() => openDetailModal(card.label, card.filter(), card.accent, `${dateFrom} → ${dateTo}`)}
-                className={`bg-gradient-to-br ${card.color} rounded-2xl p-4 text-white text-left hover:scale-[1.03] active:scale-[0.98] transition-all duration-150 shadow-sm hover:shadow-md group`}
+                className="cr-lift cr-rise group rounded-2xl border border-slate-200 bg-white p-4 text-left"
+                style={{ animationDelay: `${idx * 40}ms` }}
               >
-                <div className="flex items-start justify-between mb-3">
-                  <div className="p-1.5 bg-white/20 rounded-lg">{card.icon}</div>
-                  <ChevronRight className="w-4 h-4 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                <div className="mb-3 flex items-start justify-between">
+                  <div className={`rounded-lg p-1.5 text-white ${card.accent}`}>{card.icon}</div>
+                  <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5" />
                 </div>
-                <div className="font-bold text-lg leading-tight mb-0.5">
-                  {card.isCount ? card.value : <span className="text-base font-bold">{card.value}</span>}
-                </div>
-                {card.sub && <div className={`text-xs ${card.textColor} mt-0.5`}>{card.sub}</div>}
-                <div className={`text-xs ${card.textColor} mt-2 font-medium`}>{card.label}</div>
+                <div className="text-sm text-slate-600">{card.label}</div>
+                <div className="mt-0.5 whitespace-nowrap text-base font-bold tabular-nums text-slate-900">{card.value}</div>
+                {card.sub && <div className="mt-0.5 text-xs text-slate-500">{card.sub}</div>}
               </button>
             ))}
           </div>
@@ -1167,159 +1141,14 @@ const TransactionReport: React.FC = () => {
         accentColor={detailModal.accentColor}
       />
 
-      {/* Modal de recherche de transaction */}
       {searchModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setSearchModalOpen(false)}>
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-          <div
-            className="relative bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="bg-indigo-600 px-6 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-                  <Search className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white">Rechercher Transaction</h3>
-                  <p className="text-sm text-white/80">Recherche par numéro de contrat ou nom de l'assuré</p>
-                </div>
-              </div>
-              <button onClick={() => setSearchModalOpen(false)} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors text-white">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="px-6 py-4 border-b border-gray-100">
-              <div className="flex flex-col sm:flex-row gap-3 items-end">
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setSearchType('contrat')}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm transition-all ${
-                      searchType === 'contrat' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
-                  >
-                    <Hash className="w-4 h-4" />
-                    N° Contrat
-                  </button>
-                  <button
-                    onClick={() => setSearchType('assure')}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm transition-all ${
-                      searchType === 'assure' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
-                  >
-                    <User className="w-4 h-4" />
-                    Nom Assuré
-                  </button>
-                </div>
-                <div className="flex-1 w-full">
-                  <input
-                    type="text"
-                    value={searchTerm}
-                    onChange={e => setSearchTerm(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') handleTransactionSearch(); }}
-                    placeholder={searchType === 'contrat' ? 'Entrez un numéro de contrat...' : 'Entrez un nom d\'assuré...'}
-                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm transition-all"
-                    autoFocus
-                  />
-                </div>
-                <button
-                  onClick={handleTransactionSearch}
-                  disabled={searching}
-                  className="flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white rounded-xl font-medium text-sm transition-all shadow-sm"
-                >
-                  {searching ? (
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  ) : (
-                    <Search className="w-4 h-4" />
-                  )}
-                  {searching ? 'Recherche...' : 'Chercher'}
-                </button>
-                {searchResults.length > 0 && (
-                  <button
-                    onClick={() => exportTransactions(searchResults, 'recherche_transaction')}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium text-sm transition-all shadow-sm"
-                  >
-                    <Download className="w-4 h-4" />
-                    Exporter
-                  </button>
-                )}
-              </div>
-              {searchError && (
-                <div className="mt-3 flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                  {searchError}
-                </div>
-              )}
-            </div>
-
-            <div className="flex-1 overflow-auto">
-              {searchResults.length === 0 && !searching ? (
-                <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-                  <Search className="w-12 h-12 mb-3 opacity-40" />
-                  <p className="text-sm">Saisissez un terme et cliquez sur « Chercher »</p>
-                </div>
-              ) : searching ? (
-                <div className="flex items-center justify-center py-16">
-                  <div className="w-8 h-8 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
-                </div>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-gray-50 border-b border-gray-200 z-10">
-                    <tr>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Type</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Branche</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">N° Contrat</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Assuré</th>
-                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Prime</th>
-                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Montant</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Mode</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Créé par</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Date</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {searchResults.map(t => (
-                      <tr key={t.id} className="hover:bg-gray-50 transition-colors">
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap gap-1">
-                            <span className={`px-2 py-0.5 rounded-md text-xs font-medium border ${TYPE_COLORS[t.type] || 'bg-gray-100 text-gray-700 border-gray-200'}`}>
-                              {t.type}
-                            </span>
-                            {t.retour_type && (
-                              <span className={`px-2 py-0.5 rounded-md text-xs font-bold border ${
-                                t.retour_type === 'Technique' ? 'bg-red-100 text-red-700 border-red-200' : 'bg-orange-100 text-orange-700 border-orange-200'
-                              }`}>
-                                {t.retour_type === 'Technique' ? 'RT' : 'RCX'}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-gray-600">{t.branche}</td>
-                        <td className="px-4 py-3 font-medium text-gray-800">{t.numero_contrat}</td>
-                        <td className="px-4 py-3 text-gray-600 max-w-[140px] truncate">{t.assure}</td>
-                        <td className="px-4 py-3 text-right font-semibold text-gray-800">{formatCurrency(t.prime)}</td>
-                        <td className="px-4 py-3 text-right font-semibold text-emerald-600">{formatCurrency(t.montant)}</td>
-                        <td className="px-4 py-3 text-gray-600">{t.mode_paiement}</td>
-                        <td className="px-4 py-3 text-gray-600">{t.cree_par}</td>
-                        <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">{new Date(t.created_at).toLocaleDateString('fr-FR')}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-
-            {searchResults.length > 0 && (
-              <div className="px-6 py-3 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-sm">
-                <span className="text-gray-500">{searchResults.length} résultat{searchResults.length > 1 ? 's' : ''} trouvé{searchResults.length > 1 ? 's' : ''}</span>
-                <span className="font-semibold text-gray-700">
-                  Total Primes: {formatCurrency(searchResults.reduce((s, t) => s + (t.prime || 0), 0))}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
+        <TransactionSearchModal
+          canSelect={getSession()?.username === 'Hamza'}
+          typeColors={TYPE_COLORS}
+          onSearch={searchTransactions}
+          onExportExcel={rows => exportTransactions(rows, 'recherche_transaction', true)}
+          onClose={() => setSearchModalOpen(false)}
+        />
       )}
 
       <DeleteMotifModal

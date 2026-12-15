@@ -388,13 +388,13 @@ export default function ChequesManagement() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div>
       {/* ── En-tête ── */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-900 px-6 py-6 shadow-xl">
+      <div className="bg-gradient-to-br from-emerald-950 to-emerald-800 rounded-2xl px-6 py-6 shadow-lg">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between gap-3 mb-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 shrink-0 bg-white/10 rounded-xl flex items-center justify-center">
                 <CreditCard className="w-5 h-5 text-white" />
               </div>
               <div>
@@ -443,7 +443,7 @@ export default function ChequesManagement() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-6 space-y-5">
+      <div className="py-5 space-y-5">
 
         {/* ── Stats du mois ── */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -456,7 +456,7 @@ export default function ChequesManagement() {
               <select
                 value={statsMois}
                 onChange={e => setStatsMois(e.target.value)}
-                className="appearance-none pl-3 pr-8 py-1.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
+                className="appearance-none pl-3 pr-8 py-1.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent bg-white"
               >
                 {availableMonths.length === 0 && (
                   <option value={currentMonth}>
@@ -559,7 +559,7 @@ export default function ChequesManagement() {
                 <select
                   value={statusFilter}
                   onChange={e => setStatusFilter(e.target.value)}
-                  className="w-full appearance-none pl-3 pr-8 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
+                  className="w-full appearance-none pl-3 pr-8 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 focus:border-transparent bg-white"
                 >
                   <option value="all">Tous les statuts</option>
                   <option value="Non Encaissé">Non Encaissé</option>
@@ -577,10 +577,10 @@ export default function ChequesManagement() {
               </label>
               <div className="flex gap-2">
                 <input type="date" value={encaissFrom} onChange={e => setEncaissFrom(e.target.value)}
-                  className="w-full px-2.5 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full px-2.5 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                   placeholder="Du" />
                 <input type="date" value={encaissTo} onChange={e => setEncaissTo(e.target.value)}
-                  className="w-full px-2.5 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full px-2.5 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                   placeholder="Au" />
               </div>
             </div>
@@ -592,9 +592,9 @@ export default function ChequesManagement() {
               </label>
               <div className="flex gap-2">
                 <input type="date" value={emissionFrom} onChange={e => setEmissionFrom(e.target.value)}
-                  className="w-full px-2.5 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+                  className="w-full px-2.5 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 focus:border-transparent" />
                 <input type="date" value={emissionTo} onChange={e => setEmissionTo(e.target.value)}
-                  className="w-full px-2.5 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+                  className="w-full px-2.5 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 focus:border-transparent" />
               </div>
             </div>
           </div>
@@ -675,7 +675,7 @@ export default function ChequesManagement() {
                         {!encaisse && (
                           <button
                             onClick={e => { e.stopPropagation(); openChequeModal(c); }}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-lg text-xs font-semibold hover:from-indigo-700 hover:to-indigo-800 transition-all shadow-sm"
+                            className="bg-emerald-700 hover:bg-emerald-800 inline-flex items-center gap-1 px-3 py-1.5 text-white rounded-lg text-xs font-semibold transition-all shadow-sm"
                           >
                             <Check className="w-3.5 h-3.5" />Encaisser
                           </button>
@@ -848,7 +848,7 @@ export default function ChequesManagement() {
                       max={reste}
                       value={encaissementMontant}
                       onChange={e => setEncaissementMontant(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                     />
                     <p className="text-xs text-gray-400 mt-1">Reste à encaisser : {fmt(reste)}</p>
                   </div>
@@ -859,7 +859,7 @@ export default function ChequesManagement() {
                       value={encaissementDate}
                       onChange={e => setEncaissementDate(e.target.value)}
                       max={getLocalDateStr()}
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                     />
                   </div>
                 </div>
@@ -922,7 +922,7 @@ export default function ChequesManagement() {
                   type="text"
                   value={addForm.numeroContrat}
                   onChange={e => setAddForm({ ...addForm, numeroContrat: e.target.value })}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 />
               </div>
               <div>
@@ -931,7 +931,7 @@ export default function ChequesManagement() {
                   type="text"
                   value={addForm.assure}
                   onChange={e => setAddForm({ ...addForm, assure: e.target.value })}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -941,7 +941,7 @@ export default function ChequesManagement() {
                     type="text"
                     value={addForm.numeroCheque}
                     onChange={e => setAddForm({ ...addForm, numeroCheque: e.target.value })}
-                    className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -951,7 +951,7 @@ export default function ChequesManagement() {
                     step="0.001"
                     value={addForm.montant}
                     onChange={e => setAddForm({ ...addForm, montant: e.target.value })}
-                    className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                   />
                 </div>
               </div>
@@ -961,7 +961,7 @@ export default function ChequesManagement() {
                   type="text"
                   value={addForm.banque}
                   onChange={e => setAddForm({ ...addForm, banque: e.target.value })}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 />
               </div>
               <div>
@@ -970,7 +970,7 @@ export default function ChequesManagement() {
                   type="date"
                   value={addForm.dateEncaissementPrevue}
                   onChange={e => setAddForm({ ...addForm, dateEncaissementPrevue: e.target.value })}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 />
               </div>
 
@@ -984,7 +984,7 @@ export default function ChequesManagement() {
                 <button
                   onClick={handleAddCheque}
                   disabled={addSaving}
-                  className="flex-1 flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl hover:from-indigo-700 hover:to-indigo-800 disabled:opacity-50 transition-all shadow-sm"
+                  className="bg-emerald-700 hover:bg-emerald-800 flex-1 flex items-center justify-center gap-2 py-3 text-white font-semibold rounded-xl disabled:opacity-50 transition-all shadow-sm"
                 >
                   {addSaving ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Plus className="w-4 h-4" />}
                   Enregistrer

@@ -233,7 +233,7 @@ const TermesSmsModal: React.FC<Props> = ({ targets, username, isHamza, onClose }
                     rows={5}
                     dir="auto"
                     style={{ textAlign: 'start' }}
-                    className="w-full border border-gray-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none resize-none"
+                    className="w-full border border-gray-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-emerald-600 outline-none resize-none"
                   />
                   <p className="text-xs text-gray-500 mt-1">
                     Placeholders disponibles : <code className="bg-gray-100 px-1 rounded">{'{assure}'}</code> et <code className="bg-gray-100 px-1 rounded">{'{contrat}'}</code> — remplacés pour chaque destinataire.
@@ -318,11 +318,11 @@ const TermesSmsModal: React.FC<Props> = ({ targets, username, isHamza, onClose }
                             onChange={e => setPhoneDraft(prev => ({ ...prev, [t.numero_contrat]: e.target.value }))}
                             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addPhone(t.numero_contrat); } }}
                             placeholder="Ajouter un numéro"
-                            className="flex-1 px-2 py-1 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                            className="flex-1 px-2 py-1 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 outline-none"
                           />
                           <button
                             onClick={() => addPhone(t.numero_contrat)}
-                            className="px-2 py-1 bg-blue-600 text-white rounded text-xs font-medium hover:bg-blue-700"
+                            className="px-2 py-1 bg-emerald-700 text-white rounded text-xs font-medium hover:bg-emerald-800"
                           >
                             Ajouter
                           </button>
@@ -344,7 +344,7 @@ const TermesSmsModal: React.FC<Props> = ({ targets, username, isHamza, onClose }
                 <button
                   onClick={handleSend}
                   disabled={sending || !effectiveMessage.trim()}
-                  className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                  className="flex-1 px-4 py-2.5 bg-emerald-700 text-white rounded-xl hover:bg-emerald-800 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
                 >
                   {sending ? `Envoi… (${targets.length})` : (<><Send className="w-4 h-4" /> Envoyer {targets.length > 1 ? `(${targets.length})` : ''}</>)}
                 </button>

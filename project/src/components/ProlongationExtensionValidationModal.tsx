@@ -185,7 +185,7 @@ const ProlongationExtensionValidationModal: React.FC<Props> = ({ numeroContrat, 
             </div>
             <button
               onClick={sendRequest}
-              className="w-full flex items-center justify-center gap-2 bg-violet-600 text-white px-4 py-2.5 rounded-xl font-medium hover:bg-violet-700 transition-colors"
+              className="w-full flex items-center justify-center gap-2 bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-medium hover:bg-emerald-800 transition-colors"
             >
               <RefreshCw className="w-4 h-4" />
               Réessayer
@@ -209,7 +209,7 @@ const ProlongationExtensionValidationModal: React.FC<Props> = ({ numeroContrat, 
                 onKeyDown={e => e.key === 'Enter' && handleValidate()}
                 placeholder="Ex: 482913"
                 maxLength={6}
-                className="w-full border border-slate-300 rounded-xl px-4 py-3 text-center text-lg tracking-widest font-mono focus:ring-2 focus:ring-violet-500 focus:border-transparent outline-none"
+                className="w-full border border-slate-300 rounded-xl px-4 py-3 text-center text-lg tracking-widest font-mono focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none"
                 autoFocus
               />
             </div>
@@ -233,7 +233,7 @@ const ProlongationExtensionValidationModal: React.FC<Props> = ({ numeroContrat, 
               <button
                 onClick={handleValidate}
                 disabled={phase === 'verifying'}
-                className="flex-1 flex items-center justify-center gap-2 bg-violet-600 text-white px-4 py-2.5 rounded-xl font-medium hover:bg-violet-700 disabled:opacity-60 transition-colors"
+                className="flex-1 flex items-center justify-center gap-2 bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-medium hover:bg-emerald-800 disabled:opacity-60 transition-colors"
               >
                 {phase === 'verifying' ? 'Vérification…' : 'Valider'}
               </button>

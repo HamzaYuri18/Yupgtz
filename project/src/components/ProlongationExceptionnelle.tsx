@@ -548,11 +548,11 @@ const ProlongationExceptionnelle: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-violet-900 rounded-2xl p-6 text-white shadow-2xl">
-        <div className="flex items-center justify-between gap-4">
+      <div className="bg-gradient-to-br from-emerald-950 to-emerald-800 rounded-2xl p-6 text-white shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-xl bg-white/10 flex items-center justify-center border border-white/20">
-              <Shield className="w-7 h-7 text-violet-300" />
+              <Shield className="w-7 h-7 text-emerald-300" />
             </div>
             <div>
               <h1 className="text-2xl font-bold">Prolongation</h1>
@@ -570,7 +570,7 @@ const ProlongationExceptionnelle: React.FC = () => {
 
         {/* Étapes */}
         {!showList && (
-        <div className="mt-5 flex items-center gap-3">
+        <div className="mt-5 flex flex-wrap items-center gap-2 sm:gap-3">
           {(['search', 'form', 'done'] as Step[]).map((s, i) => {
             const labels = ['Recherche', 'Formulaire', 'Confirmation'];
             const active = step === s;
@@ -578,18 +578,18 @@ const ProlongationExceptionnelle: React.FC = () => {
             return (
               <React.Fragment key={s}>
                 <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                  active ? 'bg-violet-500 text-white' :
+                  active ? 'bg-white text-emerald-900' :
                   done   ? 'bg-emerald-600/60 text-emerald-200' :
                            'bg-white/10 text-white/40'
                 }`}>
                   <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                    active ? 'bg-white text-violet-600' :
+                    active ? 'bg-emerald-700 text-white' :
                     done   ? 'bg-emerald-400 text-white' :
                              'bg-white/20 text-white/50'
                   }`}>{done ? '✓' : i + 1}</span>
                   {labels[i]}
                 </div>
-                {i < 2 && <div className="w-6 h-0.5 bg-white/20 rounded" />}
+                {i < 2 && <div className="hidden sm:block w-6 h-0.5 bg-white/20 rounded" />}
               </React.Fragment>
             );
           })}
@@ -618,7 +618,7 @@ const ProlongationExceptionnelle: React.FC = () => {
                 onChange={e => { setSearchNum(e.target.value); setError(null); }}
                 onKeyDown={e => e.key === 'Enter' && handleSearch()}
                 placeholder="ex: CI0554N00478804"
-                className="w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-800 font-mono focus:ring-2 focus:ring-violet-500 focus:border-transparent outline-none"
+                className="w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-800 font-mono focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none"
               />
             </div>
 
@@ -631,7 +631,7 @@ const ProlongationExceptionnelle: React.FC = () => {
                 type="date"
                 value={searchDate}
                 onChange={e => { setSearchDate(e.target.value); setError(null); }}
-                className="w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-800 focus:ring-2 focus:ring-violet-500 focus:border-transparent outline-none"
+                className="w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-800 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none"
               />
               {searchDate && (
                 <p className="mt-1 text-xs text-slate-500">
@@ -653,7 +653,7 @@ const ProlongationExceptionnelle: React.FC = () => {
           <button
             onClick={handleSearch}
             disabled={loading}
-            className="mt-6 flex items-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-semibold px-8 py-3 rounded-xl hover:from-violet-700 hover:to-indigo-700 transition-all disabled:opacity-60 shadow-lg"
+            className="bg-emerald-700 hover:bg-emerald-800 mt-6 flex items-center gap-2 text-white font-semibold px-8 py-3 rounded-xl transition-all disabled:opacity-60 shadow-lg"
           >
             {loading ? (
               <><svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>Recherche en cours…</>
@@ -703,7 +703,7 @@ const ProlongationExceptionnelle: React.FC = () => {
                 <select
                   value={form.usage}
                   onChange={e => upd('usage', e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-800 focus:ring-2 focus:ring-violet-500 focus:border-transparent outline-none bg-white"
+                  className="w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-800 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none bg-white"
                 >
                   {USAGE_OPTIONS.map(opt => (
                     <option key={opt} value={opt}>{opt}</option>
@@ -768,7 +768,7 @@ const ProlongationExceptionnelle: React.FC = () => {
                       ? 'border-red-400 bg-red-50 focus:ring-red-500'
                       : attestationCheck.status === 'ok'
                         ? 'border-emerald-400 bg-emerald-50 focus:ring-emerald-500'
-                        : 'border-slate-300 focus:ring-violet-500'
+                        : 'border-slate-300 focus:ring-emerald-600'
                   }`}
                 />
                 <button
@@ -890,7 +890,7 @@ const ProlongationExceptionnelle: React.FC = () => {
             <button
               onClick={handleSubmit}
               disabled={sending || !!finErr || !form.date_fin_prolongation || attestationCheck.status === 'blocked' || attestationCheck.status === 'checking'}
-              className="flex items-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-semibold px-8 py-3 rounded-xl hover:from-violet-700 hover:to-indigo-700 transition-all disabled:opacity-60 shadow-lg"
+              className="bg-emerald-700 hover:bg-emerald-800 flex items-center gap-2 text-white font-semibold px-8 py-3 rounded-xl transition-all disabled:opacity-60 shadow-lg"
             >
               {sending ? (
                 <><svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>Enregistrement…</>

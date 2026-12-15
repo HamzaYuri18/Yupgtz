@@ -286,7 +286,7 @@ export default function MissingAttestationModal({
               <button
                 onClick={handleNext}
                 disabled={isSubmitting || !currentAttestation.motif}
-                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed font-semibold"
+                className="px-6 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 disabled:bg-gray-400 disabled:cursor-not-allowed font-semibold"
               >
                 {isSubmitting
                   ? 'Enregistrement...'

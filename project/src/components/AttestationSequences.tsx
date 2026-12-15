@@ -828,7 +828,7 @@ const AttestationSequences: React.FC<AttestationSequencesProps> = ({ username })
                   type="text"
                   value={numeroDebut}
                   onChange={(e) => setNumeroDebut(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                   placeholder="Ex: 1000"
                 />
               </div>
@@ -838,7 +838,7 @@ const AttestationSequences: React.FC<AttestationSequencesProps> = ({ username })
                   type="text"
                   value={numeroFin}
                   onChange={(e) => setNumeroFin(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                   placeholder="Ex: 1050"
                 />
               </div>
@@ -857,7 +857,7 @@ const AttestationSequences: React.FC<AttestationSequencesProps> = ({ username })
               <button
                 type="submit"
                 disabled={isSubmitting || nombreAttestations === 0}
-                className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                className="flex items-center gap-2 px-6 py-3 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
               >
                 <Plus className="w-5 h-5" />
                 {isSubmitting ? 'Enregistrement...' : 'Créer le Carnet'}
@@ -878,7 +878,7 @@ const AttestationSequences: React.FC<AttestationSequencesProps> = ({ username })
             <select
               value={selectedCarnet}
               onChange={(e) => { setSelectedCarnet(e.target.value); setShowCarnetStats(false); }}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600"
             >
               {carnets.map((carnet) => (
                 <option key={carnet.id} value={carnet.table_name}>
@@ -888,7 +888,7 @@ const AttestationSequences: React.FC<AttestationSequencesProps> = ({ username })
             </select>
             <button
               onClick={() => setShowCarnetStats(v => !v)}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors"
             >
               <BarChart2 className="w-4 h-4" />
               {showCarnetStats ? 'Masquer stats' : 'Voir statistiques'}
@@ -1051,7 +1051,7 @@ const AttestationSequences: React.FC<AttestationSequencesProps> = ({ username })
           <div className="flex gap-2">
             <button
               onClick={handleExportCarnetDetails}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
+              className="flex items-center gap-2 px-4 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors text-sm"
             >
               <Download className="w-4 h-4" />
               Carnet Complet

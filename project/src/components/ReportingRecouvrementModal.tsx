@@ -103,7 +103,7 @@ const ReportingRecouvrementModal: React.FC<Props> = ({ onClose }) => {
                 onChange={e => setNumeroContrat(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleSearch()}
                 placeholder="Ex: CI0554N00478804"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none"
               />
             </div>
             <div>
@@ -111,7 +111,7 @@ const ReportingRecouvrementModal: React.FC<Props> = ({ onClose }) => {
               <select
                 value={motifFilter}
                 onChange={e => setMotifFilter(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none bg-white"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none bg-white"
               >
                 <option value="">Tous les motifs</option>
                 {MOTIF_OPTIONS.map(m => <option key={m} value={m}>{m}</option>)}
@@ -140,7 +140,7 @@ const ReportingRecouvrementModal: React.FC<Props> = ({ onClose }) => {
             <button
               onClick={handleSearch}
               disabled={loading}
-              className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+              className="flex items-center gap-2 px-5 py-2.5 bg-emerald-700 text-white rounded-lg font-semibold hover:bg-emerald-800 disabled:opacity-50 transition-colors"
             >
               <Search className="w-4 h-4" /> {loading ? 'Recherche...' : 'Rechercher'}
             </button>

@@ -496,7 +496,7 @@ const LogoutConfirmation: React.FC<LogoutConfirmationProps> = ({ username, onCon
                 ? 'bg-green-100 text-green-800 border border-green-300'
                 : isGeneratingPDF || isCheckingTasks
                 ? 'bg-gray-300 text-gray-600 cursor-not-allowed'
-                : 'bg-blue-600 hover:bg-blue-700 text-white'
+                : 'bg-emerald-700 hover:bg-emerald-800 text-white'
             }`}
           >
             {isCheckingTasks ? (
@@ -915,7 +915,7 @@ const LogoutConfirmation: React.FC<LogoutConfirmationProps> = ({ username, onCon
               onChange={e => { setClotureCle(e.target.value); setCleError(''); }}
               onKeyDown={e => { if (e.key === 'Enter') handleValidateCle(); }}
               placeholder="Clé de clôture..."
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 mb-3"
               autoFocus
             />
 
@@ -937,7 +937,7 @@ const LogoutConfirmation: React.FC<LogoutConfirmationProps> = ({ username, onCon
               <button
                 onClick={handleValidateCle}
                 disabled={isValidatingCle}
-                className="flex-1 py-2 px-4 rounded-lg font-semibold text-sm bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:bg-gray-300 disabled:text-gray-500"
+                className="flex-1 py-2 px-4 rounded-lg font-semibold text-sm bg-emerald-700 hover:bg-emerald-800 text-white transition-colors disabled:bg-gray-300 disabled:text-gray-500"
               >
                 {isValidatingCle ? 'Vérification...' : 'Valider'}
               </button>

@@ -230,7 +230,7 @@ const ProlongationsList: React.FC<Props> = ({ onBack }) => {
           </div>
           <button
             onClick={load}
-            className="flex items-center gap-2 bg-violet-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-violet-700 transition-colors"
+            className="flex items-center gap-2 bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-800 transition-colors"
           >
             <Filter className="w-4 h-4" />
             Filtrer
@@ -329,7 +329,7 @@ const ProlongationsList: React.FC<Props> = ({ onBack }) => {
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => setSmsTarget(row)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-medium hover:bg-emerald-800 transition-colors"
                           >
                             <Send className="w-3.5 h-3.5" />
                             SMS
@@ -474,7 +474,7 @@ const ProlongationsList: React.FC<Props> = ({ onBack }) => {
               <select
                 value={paiementStatut}
                 onChange={e => setPaiementStatut(e.target.value as 'payée' | 'non payée')}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-violet-500 outline-none bg-white"
+                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-emerald-600 outline-none bg-white"
               >
                 <option value="non payée">Non payée</option>
                 <option value="payée">Payée</option>
@@ -488,7 +488,7 @@ const ProlongationsList: React.FC<Props> = ({ onBack }) => {
                   type="date"
                   value={paiementDate}
                   onChange={e => setPaiementDate(e.target.value)}
-                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-violet-500 outline-none"
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-emerald-600 outline-none"
                 />
               </div>
             )}
@@ -504,7 +504,7 @@ const ProlongationsList: React.FC<Props> = ({ onBack }) => {
               <button
                 onClick={handleSavePaiement}
                 disabled={savingPaiement || (paiementStatut === 'payée' && !paiementDate)}
-                className="flex-1 px-4 py-2.5 bg-violet-600 text-white rounded-xl hover:bg-violet-700 disabled:opacity-50 transition-colors"
+                className="flex-1 px-4 py-2.5 bg-emerald-700 text-white rounded-xl hover:bg-emerald-800 disabled:opacity-50 transition-colors"
               >
                 {savingPaiement ? 'Enregistrement…' : 'Enregistrer'}
               </button>
@@ -628,7 +628,7 @@ const ProlongationSMSModal: React.FC<{ row: ProlongationRow; onClose: () => void
             value={phoneNumber}
             onChange={e => setPhoneNumber(e.target.value)}
             placeholder="Ex: 20123456 ou 21620123456"
-            className="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none"
+            className="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-emerald-600 outline-none"
           />
         </div>
 
@@ -639,7 +639,7 @@ const ProlongationSMSModal: React.FC<{ row: ProlongationRow; onClose: () => void
             onChange={e => setMessage(e.target.value)}
             rows={4}
             maxLength={maxChars}
-            className="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none resize-none"
+            className="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-emerald-600 outline-none resize-none"
           />
           <p className="text-xs text-slate-500 mt-1 text-right">{message.length}/{maxChars}</p>
         </div>
@@ -661,7 +661,7 @@ const ProlongationSMSModal: React.FC<{ row: ProlongationRow; onClose: () => void
           <button
             onClick={handleSend}
             disabled={isSending}
-            className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+            className="flex-1 px-4 py-2.5 bg-emerald-700 text-white rounded-xl hover:bg-emerald-800 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
           >
             {isSending ? 'Envoi…' : (<><Send className="w-4 h-4" /> Envoyer</>)}
           </button>

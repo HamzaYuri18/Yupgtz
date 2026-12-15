@@ -244,7 +244,7 @@ const CreditPayment: React.FC = () => {
                 type="text"
                 value={contractNumber}
                 onChange={(e) => setContractNumber(e.target.value)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 placeholder="Ex: CI0555N00568667"
               />
             </div>
@@ -258,7 +258,7 @@ const CreditPayment: React.FC = () => {
                 type="text"
                 value={insuredName}
                 onChange={(e) => setInsuredName(e.target.value)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 placeholder="Ex: Mohamed Ben Ali"
               />
             </div>
@@ -272,7 +272,7 @@ const CreditPayment: React.FC = () => {
                 type="date"
                 value={creditDate}
                 onChange={(e) => setCreditDate(e.target.value)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
               />
             </div>
 
@@ -283,7 +283,7 @@ const CreditPayment: React.FC = () => {
               <select
                 value={searchMonth}
                 onChange={(e) => setSearchMonth(e.target.value)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
               >
                 <option value="">Sélectionner un mois</option>
                 {months.map((month) => (
@@ -299,7 +299,7 @@ const CreditPayment: React.FC = () => {
               <select
                 value={searchYear}
                 onChange={(e) => setSearchYear(e.target.value)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
               >
                 <option value="">Sélectionner une année</option>
                 {years.map((year) => (
@@ -320,7 +320,7 @@ const CreditPayment: React.FC = () => {
             <button
               onClick={handleSearch}
               disabled={isSearching}
-              className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 flex items-center space-x-2"
+              className="bg-emerald-700 hover:bg-emerald-800 disabled:bg-blue-300 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 flex items-center space-x-2"
             >
               {isSearching ? (
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -557,7 +557,7 @@ const CreditPayment: React.FC = () => {
                       type="text"
                       value={numeroCheque}
                       onChange={(e) => setNumeroCheque(e.target.value)}
-                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                       placeholder="Ex: 1234567"
                       required
                     />
@@ -570,7 +570,7 @@ const CreditPayment: React.FC = () => {
                       type="text"
                       value={banque}
                       onChange={(e) => setBanque(e.target.value)}
-                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                       placeholder="Ex: BIAT"
                       required
                     />
@@ -583,7 +583,7 @@ const CreditPayment: React.FC = () => {
                       type="date"
                       value={dateEncaissementPrevue}
                       onChange={(e) => setDateEncaissementPrevue(e.target.value)}
-                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                       required
                     />
                   </div>

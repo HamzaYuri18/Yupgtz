@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LogOut, FileText, Upload, BarChart3, Clock, User, Search, Calendar, Receipt, Building2, DollarSign, TrendingUp, Home, Briefcase, Award, Trash2, Shield, MessageSquare, Activity } from 'lucide-react';
+import { LogOut, FileText, Upload, BarChart3, Clock, Search, Calendar, CalendarPlus, ClipboardCheck, CreditCard, Receipt, Building2, DollarSign, TrendingUp, Home, Briefcase, Award, Trash2, Shield, MessageSquare, Activity, Menu, Percent, Wallet, type LucideIcon } from 'lucide-react';
 import { getSession, clearSession, isAdmin } from '../utils/auth';
 import LogoutConfirmation from './LogoutConfirmation';
 import { shouldShowLogoutConfirmation } from '../utils/auth';
@@ -28,6 +28,8 @@ import ProlongationExceptionnelle from './ProlongationExceptionnelle';
 import VerificationEncaissements from './VerificationEncaissements';
 import { getUserPermissions, UserPermissions, DEFAULT_PERMISSIONS } from '../utils/permissionsService';
 import { syncMissingCredits } from '../utils/supabaseService';
+import PageHeader from './PageHeader';
+import '../app-theme.css';
 
 type TabId =
   | 'home' | 'contract' | 'xml' | 'reports' | 'credits' | 'financial'
@@ -35,6 +37,25 @@ type TabId =
   | 'encaissement' | 'commissions' | 'statistics' | 'salaires'
   | 'attestations' | 'reporting' | 'gestion_acces' | 'smsing' | 'productivite'
   | 'prolongation' | 'verification_encaissements';
+
+// Les rubriques absentes de cette liste affichent leur propre bandeau (avec actions ou indicateurs)
+const PAGE_HEADERS: Partial<Record<TabId, { icon: LucideIcon; title: string; subtitle: string }>> = {
+  home: { icon: Home, title: 'Tableau de bord des termes', subtitle: "Vue d'ensemble des paiements et échéances" },
+  contract: { icon: FileText, title: 'Nouveau contrat', subtitle: 'Créer ou enregistrer une opération' },
+  xml: { icon: Upload, title: 'Import de fichiers XLSX', subtitle: 'Charger les termes du mois et les fichiers IRDS' },
+  verification_encaissements: { icon: ClipboardCheck, title: 'Vérification des encaissements', subtitle: "Comparer les encaissements PI avec les données de l'application" },
+  statistics: { icon: TrendingUp, title: 'Statistiques par branche', subtitle: 'Répartition mensuelle de la production' },
+  financial: { icon: Wallet, title: 'Gestion financière', subtitle: 'Dépenses, recettes, ristournes et sinistres' },
+  terme: { icon: Search, title: 'Recherche terme', subtitle: 'Retrouver un terme ou exporter une période' },
+  transactions: { icon: Calendar, title: 'Rapport de transactions', subtitle: 'Analyser les transactions par période, par assuré ou par contrat' },
+  reporting: { icon: Trash2, title: 'Reporting des suppressions', subtitle: 'Historique des opérations supprimées' },
+  encaissement: { icon: DollarSign, title: 'Encaissement', subtitle: 'Saisie des encaissements par numéro de contrat et échéance' },
+  versement: { icon: Building2, title: 'Versement bancaire', subtitle: 'Sessions, charges et ordres de virement' },
+  commissions: { icon: Percent, title: 'État des commissions', subtitle: 'Gestion des commissions par quinzaine' },
+  salaires: { icon: Briefcase, title: 'Salaires et loyer', subtitle: 'Suivi des paiements par période' },
+  attestations: { icon: Award, title: 'Séquences attestation', subtitle: 'Carnets, attestations imprimées et barrées' },
+  gestion_acces: { icon: Shield, title: 'Gestion des accès', subtitle: 'Rubriques accessibles pour chaque utilisateur' }
+};
 
 interface DashboardProps {
   username: string;
@@ -45,6 +66,7 @@ const Dashboard: React.FC<DashboardProps> = ({ username, onLogout }) => {
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [sessionInfo, setSessionInfo] = useState<any>(null);
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [permissions, setPermissions] = useState<UserPermissions>({ ...DEFAULT_PERMISSIONS });
 
   const isHamza = username.toLowerCase() === 'hamza';
@@ -107,131 +129,165 @@ const Dashboard: React.FC<DashboardProps> = ({ username, onLogout }) => {
     return permissions[tab] ?? true;
   };
 
-  const navBtn = (tab: TabId, label: string, icon: React.ReactNode) => (
-    <button
-      onClick={() => setActiveTab(tab)}
-      className={`py-3 sm:py-4 px-3 sm:px-4 font-medium text-xs sm:text-sm transition-all duration-200 flex items-center space-x-1 sm:space-x-2 whitespace-nowrap rounded-t-lg ${
-        activeTab === tab
-          ? 'bg-white text-emerald-700 shadow-lg transform scale-105'
-          : 'text-white/90 hover:bg-white/20 hover:text-white'
-      }`}
-    >
-      {icon}
-      <span>{label}</span>
-    </button>
-  );
+  const navGroups: { title: string; items: { tab: TabId; label: string; icon: LucideIcon; visible: boolean }[] }[] = [
+    {
+      title: 'Opérations',
+      items: [
+        { tab: 'home', label: 'Accueil', icon: Home, visible: true },
+        { tab: 'contract', label: 'Nouveau contrat', icon: FileText, visible: canAccess('contract') },
+        { tab: 'encaissement', label: 'Encaissement', icon: DollarSign, visible: canAccess('encaissement') },
+        { tab: 'credits', label: 'Liste des crédits', icon: CreditCard, visible: canAccess('credits') },
+        { tab: 'terme', label: 'Terme', icon: Search, visible: canAccess('terme') },
+        { tab: 'prolongation', label: 'Prolongation', icon: CalendarPlus, visible: true }
+      ]
+    },
+    {
+      title: 'Suivi',
+      items: [
+        { tab: 'transactions', label: 'Rapport transactions', icon: Calendar, visible: canAccess('transactions') },
+        { tab: 'reports', label: 'Rapports', icon: BarChart3, visible: canAccess('reports') },
+        { tab: 'statistics', label: 'Statistiques', icon: TrendingUp, visible: canAccess('statistics') },
+        { tab: 'productivite', label: 'Productivité', icon: Activity, visible: canAccess('productivite') },
+        { tab: 'reporting', label: 'Suppressions', icon: Trash2, visible: canAccess('reporting') }
+      ]
+    },
+    {
+      title: 'Finances',
+      items: [
+        { tab: 'financial', label: 'Gestion financière', icon: Wallet, visible: canAccess('financial') },
+        { tab: 'cheques', label: 'Chèques', icon: Receipt, visible: canAccess('cheques') },
+        { tab: 'versement', label: 'Versement bancaire', icon: Building2, visible: canAccess('versement') },
+        { tab: 'commissions', label: 'État des commissions', icon: Percent, visible: canAccess('commissions') },
+        { tab: 'salaires', label: 'Salaires et loyer', icon: Briefcase, visible: canAccess('salaires') }
+      ]
+    },
+    {
+      title: 'Administration',
+      items: [
+        { tab: 'xml', label: 'Import XLSX', icon: Upload, visible: isUserAdmin },
+        { tab: 'verification_encaissements', label: 'Vérif. encaissements', icon: ClipboardCheck, visible: isUserAdmin },
+        { tab: 'attestations', label: 'Séquences attestation', icon: Award, visible: canAccess('attestations') },
+        { tab: 'smsing', label: 'SMS', icon: MessageSquare, visible: canAccess('smsing') },
+        { tab: 'gestion_acces', label: 'Gestion des accès', icon: Shield, visible: isHamza }
+      ]
+    }
+  ];
+
+  const pageHeader = PAGE_HEADERS[activeTab];
+
+  const goTo = (tab: TabId) => {
+    setActiveTab(tab);
+    setMenuOpen(false);
+    window.scrollTo({ top: 0 });
+  };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
-      {/* Header */}
-      <header className="bg-gradient-to-r from-emerald-600 via-gray-700 to-gray-900 shadow-lg">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-14 sm:h-16">
-            <div className="flex items-center space-x-2 sm:space-x-4">
-              <div className="flex items-center space-x-2">
-                <div className="w-7 h-7 sm:w-8 sm:h-8 bg-white/20 backdrop-blur-sm rounded-lg flex items-center justify-center shadow-md">
-                  <User className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-                </div>
-                <div className="hidden sm:block">
-                  <h1 className="text-base sm:text-lg font-bold text-white">SHIRI FARES HAMZA</h1>
-                  <p className="text-xs text-white/80 font-medium">Gestion d'Agence</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-2 sm:space-x-4">
-              <div className="text-right">
-                <p className="text-xs sm:text-sm font-semibold text-white">{username}</p>
-                {isUserAdmin && (
-                  <span className="text-xs text-emerald-300 font-semibold">Admin</span>
-                )}
-              </div>
-              {sessionInfo && (
-                <div className="hidden md:flex items-center text-xs text-white/90">
-                  <Clock className="w-4 h-4 mr-1 text-white/80" />
-                  <span>Connecte depuis {formatDate(sessionInfo.loginTime)}</span>
-                </div>
-              )}
-              <button
-                onClick={handleLogout}
-                className="flex items-center space-x-1 sm:space-x-2 text-white hover:text-red-300 transition-all duration-200 px-2 sm:px-3 py-2 rounded-lg hover:bg-white/10 backdrop-blur-sm"
-              >
-                <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="hidden sm:inline">Deconnexion</span>
-              </button>
-            </div>
+    <div className="app-shell min-h-screen bg-slate-50">
+      {/* Barre supérieure */}
+      <div className="flex h-14 items-center justify-between gap-3 bg-emerald-950 px-3 text-white sm:px-5">
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            onClick={() => setMenuOpen(true)}
+            aria-label="Ouvrir le menu"
+            aria-expanded={menuOpen}
+            className="rounded-lg p-2 hover:bg-white/10 lg:hidden"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold sm:text-base">SHIRI FARES HAMZA</p>
+            <p className="text-xs text-emerald-100/70">Gestion d'agence</p>
           </div>
         </div>
-      </header>
-
-      {/* Navigation */}
-      <nav className="bg-gradient-to-r from-emerald-500 via-gray-600 to-gray-800 shadow-md overflow-x-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex space-x-1 sm:space-x-2 min-w-max">
-            {navBtn('home', 'Accueil', <Home className="w-4 h-4" />)}
-
-            {canAccess('contract') && navBtn('contract', 'Nouveau Contrat', <FileText className="w-4 h-4" />)}
-
-            {isUserAdmin && navBtn('xml', 'Import XLSX', <Upload className="w-4 h-4" />)}
-            {isUserAdmin && navBtn('verification_encaissements', 'Vérification des encaissements', <Search className="w-4 h-4" />)}
-
-            {canAccess('reports') && navBtn('reports', 'Rapports', <BarChart3 className="w-4 h-4" />)}
-
-            {canAccess('statistics') && navBtn('statistics', 'Statistiques', <TrendingUp className="w-4 h-4" />)}
-
-            {canAccess('credits') && navBtn('credits', 'Liste des Credits', <FileText className="w-4 h-4" />)}
-
-            {canAccess('financial') && navBtn('financial', 'Gestion Financiere', <DollarSign className="w-4 h-4" />)}
-
-
-            {canAccess('terme') && navBtn('terme', 'Terme', <Search className="w-4 h-4" />)}
-
-            {canAccess('transactions') && navBtn('transactions', 'Rapport Transactions', <Calendar className="w-4 h-4" />)}
-
-            {canAccess('reporting') && navBtn('reporting', 'Reporting', <Trash2 className="w-4 h-4" />)}
-
-            {canAccess('encaissement') && navBtn('encaissement', 'Encaissement', <DollarSign className="w-4 h-4" />)}
-
-            {/* Rubriques Hamza ou si permission accordee */}
-            {(isHamza || canAccess('cheques')) && navBtn('cheques', 'Cheques', <Receipt className="w-4 h-4" />)}
-            {(isHamza || canAccess('versement')) && navBtn('versement', 'Versement Bancaire', <Building2 className="w-4 h-4" />)}
-            {(isHamza || canAccess('commissions')) && navBtn('commissions', 'Etat des Commissions', <TrendingUp className="w-4 h-4" />)}
-            {(isHamza || canAccess('salaires')) && navBtn('salaires', 'Salaires et Loyer', <Briefcase className="w-4 h-4" />)}
-            {(isHamza || canAccess('attestations')) && navBtn('attestations', 'Sequences Attestation', <Award className="w-4 h-4" />)}
-
-            {/* Gestion Acces et SMSing - Hamza uniquement */}
-            {(isHamza || canAccess('smsing')) && navBtn('smsing', 'SMSing', <MessageSquare className="w-4 h-4" />)}
-            {(isHamza || canAccess('productivite')) && navBtn('productivite', 'Productivite', <Activity className="w-4 h-4" />)}
-            {isHamza && navBtn('gestion_acces', 'Gestion Acces', <Shield className="w-4 h-4" />)}
-            {navBtn('prolongation', 'Prolongation', <FileText className="w-4 h-4" />)}
-          </div>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+          {sessionInfo && (
+            <p className="hidden items-center gap-1.5 text-xs text-emerald-100/70 md:flex">
+              <Clock className="h-3.5 w-3.5" />
+              Connecté depuis {formatDate(sessionInfo.loginTime)}
+            </p>
+          )}
+          <p className="text-right text-sm font-semibold leading-tight">
+            {username}
+            {isUserAdmin && <span className="block text-xs font-medium text-emerald-300">Admin</span>}
+          </p>
+          <button
+            onClick={handleLogout}
+            title="Déconnexion"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-emerald-50 hover:bg-white/10"
+          >
+            <LogOut className="h-4 w-4" />
+            <span className="hidden sm:inline">Déconnexion</span>
+          </button>
         </div>
-      </nav>
+      </div>
 
-      {/* Content */}
-      <main className="max-w-7xl mx-auto py-3 sm:py-6 px-2 sm:px-4 lg:px-8">
-        {activeTab === 'home' && <HomePage username={username} />}
-        {activeTab === 'contract' && canAccess('contract') && <ContractForm username={username} />}
-        {activeTab === 'xml' && isUserAdmin && <XLSXUploader />}
-        {activeTab === 'verification_encaissements' && isUserAdmin && <VerificationEncaissements />}
-        {activeTab === 'reports' && canAccess('reports') && <ReportGenerator />}
-        {activeTab === 'statistics' && canAccess('statistics') && <StatisticsChart username={username} />}
-        {activeTab === 'credits' && canAccess('credits') && <CreditsList />}
-        {activeTab === 'financial' && canAccess('financial') && <FinancialManagement username={username} />}
-        {activeTab === 'terme' && canAccess('terme') && <TermeSearch />}
-        {activeTab === 'transactions' && canAccess('transactions') && <TransactionReport />}
-        {activeTab === 'reporting' && canAccess('reporting') && <ReportingSuppression />}
-        {activeTab === 'encaissement' && canAccess('encaissement') && <Encaissement username={username} />}
-        {activeTab === 'cheques' && (isHamza || canAccess('cheques')) && <ChequesManagement />}
-        {activeTab === 'versement' && (isHamza || canAccess('versement')) && <VersementBancaire username={username} />}
-        {activeTab === 'commissions' && (isHamza || canAccess('commissions')) && <EtatCommissions />}
-        {activeTab === 'salaires' && (isHamza || canAccess('salaires')) && <SalairesLoyer />}
-        {activeTab === 'attestations' && (isHamza || canAccess('attestations')) && <AttestationSequences username={username} />}
-        {activeTab === 'smsing' && (isHamza || canAccess('smsing')) && <SMSingHistory username={username} />}
-        {activeTab === 'productivite' && (isHamza || canAccess('productivite')) && <Productivite />}
-        {activeTab === 'gestion_acces' && isHamza && <GestionAcces currentUser={username} />}
-        {activeTab === 'prolongation' && <ProlongationExceptionnelle />}
-      </main>
+      <div className="flex">
+        {/* Navigation : colonne sur grand écran, tiroir sur mobile */}
+        {menuOpen && (
+          <div className="fixed inset-0 z-[112] bg-slate-950/60 lg:hidden" onClick={() => setMenuOpen(false)} />
+        )}
+        <nav
+          aria-label="Rubriques"
+          className={`app-nav fixed inset-y-0 left-0 z-[115] w-60 shrink-0 overflow-y-auto bg-emerald-950 px-3 pb-20 pt-3 transition-[transform,visibility] duration-300 lg:visible lg:sticky lg:top-0 lg:z-20 lg:h-screen lg:translate-x-0 ${
+            menuOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
+          }`}
+        >
+          {navGroups.map(group => {
+            const items = group.items.filter(item => item.visible);
+            if (items.length === 0) return null;
+            return (
+              <div key={group.title} className="mb-4">
+                <p className="px-3 pb-1 text-xs font-medium text-emerald-100/50">{group.title}</p>
+                {items.map(({ tab, label, icon: Icon }) => (
+                  <button
+                    key={tab}
+                    onClick={() => goTo(tab)}
+                    aria-current={activeTab === tab ? 'page' : undefined}
+                    className={`relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm ${
+                      activeTab === tab
+                        ? 'bg-white/10 font-semibold text-white'
+                        : 'font-medium text-emerald-100/75 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <Icon className={`h-4 w-4 shrink-0 ${activeTab === tab ? 'text-emerald-300' : ''}`} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            );
+          })}
+        </nav>
+
+        {/* Contenu */}
+        <main className="min-w-0 flex-1 px-2 py-4 sm:px-5 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1440px]">
+            {pageHeader && <PageHeader key={activeTab} {...pageHeader} />}
+            <div className="app-page">
+              {activeTab === 'home' && <HomePage username={username} />}
+              {activeTab === 'contract' && canAccess('contract') && <ContractForm username={username} />}
+              {activeTab === 'xml' && isUserAdmin && <XLSXUploader />}
+              {activeTab === 'verification_encaissements' && isUserAdmin && <VerificationEncaissements />}
+              {activeTab === 'reports' && canAccess('reports') && <ReportGenerator />}
+              {activeTab === 'statistics' && canAccess('statistics') && <StatisticsChart username={username} />}
+              {activeTab === 'credits' && canAccess('credits') && <CreditsList />}
+              {activeTab === 'financial' && canAccess('financial') && <FinancialManagement username={username} />}
+              {activeTab === 'terme' && canAccess('terme') && <TermeSearch />}
+              {activeTab === 'transactions' && canAccess('transactions') && <TransactionReport />}
+              {activeTab === 'reporting' && canAccess('reporting') && <ReportingSuppression />}
+              {activeTab === 'encaissement' && canAccess('encaissement') && <Encaissement username={username} />}
+              {activeTab === 'cheques' && (isHamza || canAccess('cheques')) && <ChequesManagement />}
+              {activeTab === 'versement' && (isHamza || canAccess('versement')) && <VersementBancaire username={username} />}
+              {activeTab === 'commissions' && (isHamza || canAccess('commissions')) && <EtatCommissions />}
+              {activeTab === 'salaires' && (isHamza || canAccess('salaires')) && <SalairesLoyer />}
+              {activeTab === 'attestations' && (isHamza || canAccess('attestations')) && <AttestationSequences username={username} />}
+              {activeTab === 'smsing' && (isHamza || canAccess('smsing')) && <SMSingHistory username={username} />}
+              {activeTab === 'productivite' && (isHamza || canAccess('productivite')) && <Productivite />}
+              {activeTab === 'gestion_acces' && isHamza && <GestionAcces currentUser={username} />}
+              {activeTab === 'prolongation' && <ProlongationExceptionnelle />}
+            </div>
+          </div>
+        </main>
+      </div>
 
       {showLogoutConfirmation && (
         <LogoutConfirmation

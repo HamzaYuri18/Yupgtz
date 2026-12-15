@@ -232,7 +232,7 @@ export default function RemarqueModal({ isOpen, onClose, contrat, onSave }: Rema
             <select
               value={remarque}
               onChange={(e) => setRemarque(e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-base"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all text-base"
               disabled={isSaving}
             >
               <option value="">Sélectionnez une option...</option>
@@ -268,7 +268,7 @@ export default function RemarqueModal({ isOpen, onClose, contrat, onSave }: Rema
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center"
+            className="px-6 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors disabled:opacity-50 flex items-center"
           >
             {isSaving ? (
               <>

@@ -1176,10 +1176,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
       <div className="bg-white rounded-lg shadow-lg p-6">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center space-x-3">
-            <div className="p-2 bg-green-100 rounded-lg">
-              <Building2 className="w-6 h-6 text-green-600" />
-            </div>
-            <h2 className="text-2xl font-bold text-gray-800">Versement Bancaire</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Nouveau versement</h2>
           </div>
           <div className="flex items-center space-x-2">
             <button
@@ -1191,7 +1188,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
             </button>
             <button
               onClick={openOrdreVirementModal}
-              className="flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"
+              className="flex items-center space-x-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"
             >
               <Send className="w-5 h-5" />
               <span>Ordre de Virement</span>
@@ -1291,7 +1288,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
                 type="date"
                 value={formData.dateSession}
                 onChange={(e) => setFormData({ ...formData, dateSession: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
               />
             </div>
 
@@ -1305,7 +1302,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
                 value={formData.charges}
                 onChange={(e) => setFormData({ ...formData, charges: e.target.value })}
                 placeholder="0.00"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
               />
               {(() => {
                 if (!formData.dateSession) return null;
@@ -1332,7 +1329,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
               <select
                 value={formData.banque}
                 onChange={(e) => setFormData({ ...formData, banque: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
               >
                 <option value="ATTIJARI">ATTIJARI</option>
                 <option value="BIAT">BIAT</option>
@@ -1351,7 +1348,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
                 value={formData.versement}
                 onChange={(e) => setFormData({ ...formData, versement: e.target.value })}
                 placeholder="0.00"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
               />
             </div>
 
@@ -1363,7 +1360,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
                 type="date"
                 value={formData.dateVersement}
                 onChange={(e) => setFormData({ ...formData, dateVersement: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
               />
             </div>
 
@@ -1409,7 +1406,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
               type="date"
               value={dateDebut}
               onChange={(e) => setDateDebut(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
             />
           </div>
           <div>
@@ -1418,13 +1415,13 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
               type="date"
               value={dateFin}
               onChange={(e) => setDateFin(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
             />
           </div>
           <div className="flex items-end space-x-2">
             <button
               onClick={handleFilter}
-              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"
+              className="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"
             >
               Filtrer
             </button>
@@ -1546,7 +1543,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
             <button
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-semibold rounded-lg transition-colors duration-200 flex items-center space-x-2"
+              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-gray-300 text-white font-semibold rounded-lg transition-colors duration-200 flex items-center space-x-2"
             >
               <span>← Précédent</span>
             </button>
@@ -1556,7 +1553,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
             <button
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-semibold rounded-lg transition-colors duration-200 flex items-center space-x-2"
+              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-gray-300 text-white font-semibold rounded-lg transition-colors duration-200 flex items-center space-x-2"
             >
               <span>Suivant →</span>
             </button>
@@ -1596,7 +1593,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
               type="date"
               value={versementDateDebut}
               onChange={(e) => setVersementDateDebut(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
             />
           </div>
           <div>
@@ -1605,13 +1602,13 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
               type="date"
               value={versementDateFin}
               onChange={(e) => setVersementDateFin(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
             />
           </div>
           <div className="flex items-end space-x-2">
             <button
               onClick={handleFilterVersements}
-              className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"
+              className="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"
             >
               Filtrer
             </button>
@@ -1719,7 +1716,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
               <button
                 onClick={() => setVersementPage(prev => Math.max(1, prev - 1))}
                 disabled={versementPage === 1}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-semibold rounded-lg transition-colors duration-200"
+                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-gray-300 text-white font-semibold rounded-lg transition-colors duration-200"
               >
                 ← Précédent
               </button>
@@ -1729,7 +1726,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
               <button
                 onClick={() => setVersementPage(prev => Math.min(totalVersementPages, prev + 1))}
                 disabled={versementPage === totalVersementPages}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-semibold rounded-lg transition-colors duration-200"
+                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-gray-300 text-white font-semibold rounded-lg transition-colors duration-200"
               >
                 Suivant →
               </button>
@@ -1767,7 +1764,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
                 value={suppMontant}
                 onChange={(e) => setSuppMontant(e.target.value)}
                 placeholder="0.00"
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none"
               />
             </div>
 
@@ -1778,7 +1775,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
                 value={suppLibelle}
                 onChange={(e) => setSuppLibelle(e.target.value)}
                 placeholder="Ex : Complément versement espèces"
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none"
               />
             </div>
 
@@ -1793,7 +1790,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
               <button
                 onClick={handleSaveVersementSupp}
                 disabled={savingSupp}
-                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                className="flex-1 px-4 py-2.5 bg-emerald-700 text-white rounded-xl hover:bg-emerald-800 disabled:opacity-50 transition-colors"
               >
                 {savingSupp ? 'Enregistrement...' : 'Enregistrer'}
               </button>
@@ -1919,7 +1916,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
                   <select
                     value={ordreVirementForm.compteEmetteurId}
                     onChange={(e) => handleSelectCompteEmetteur(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                   >
                     <option value="">+ Nouveau compte émetteur</option>
                     {comptesEmetteurs.map(c => (
@@ -1933,7 +1930,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
                     type="text"
                     value={ordreVirementForm.titulaireEmetteur}
                     onChange={(e) => setOrdreVirementForm(f => ({ ...f, titulaireEmetteur: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -1942,7 +1939,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
                     type="text"
                     value={ordreVirementForm.numeroCompteEmetteur}
                     onChange={(e) => setOrdreVirementForm(f => ({ ...f, numeroCompteEmetteur: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -1952,7 +1949,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
                     value={ordreVirementForm.banqueEmetteur}
                     onChange={(e) => setOrdreVirementForm(f => ({ ...f, banqueEmetteur: e.target.value }))}
                     placeholder="Ex: ATTIJARI"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                   />
                 </div>
                 <label className="flex items-center gap-2 text-xs text-indigo-800">
@@ -1971,7 +1968,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
                   type="date"
                   value={ordreVirementForm.dateVirement}
                   onChange={(e) => setOrdreVirementForm(f => ({ ...f, dateVirement: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 />
                 <div className="mt-3 bg-gray-50 rounded-xl p-4 border border-gray-200">
                   <p className="text-xs text-gray-500">Nombre de bénéficiaires</p>
@@ -2099,7 +2096,7 @@ const VersementBancaire: React.FC<VersementBancaireProps> = ({ username }) => {
               <button
                 onClick={handleSaveOrdreVirement}
                 disabled={savingOrdreVirement}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-700 text-white font-semibold rounded-xl hover:bg-emerald-800 disabled:opacity-50 transition-colors"
               >
                 <Download className="w-5 h-5" />
                 {savingOrdreVirement ? 'Enregistrement...' : 'Valider et télécharger le PDF'}

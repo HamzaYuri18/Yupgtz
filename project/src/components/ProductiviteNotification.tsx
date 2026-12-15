@@ -178,7 +178,7 @@ const ProductiviteNotification: React.FC<ProductiviteNotificationProps> = ({ use
 
   return (
     <div
-      className={`fixed right-4 bottom-4 z-[110] w-96 transition-all duration-500 ease-out ${
+      className={`fixed right-4 bottom-4 z-[110] w-96 max-w-[calc(100vw-2rem)] transition-all duration-500 ease-out ${
         visible ? 'translate-x-0 opacity-100' : 'translate-x-[28rem] opacity-0'
       }`}
     >

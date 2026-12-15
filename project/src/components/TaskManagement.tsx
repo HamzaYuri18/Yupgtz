@@ -319,7 +319,7 @@ export default function TaskManagement({ currentUser, sessionId, isSessionClosed
       <div className="bg-white rounded-xl shadow-lg overflow-hidden">
         <div
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="flex items-center justify-between gap-3 px-6 py-4 cursor-pointer bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 transition-colors"
+          className="flex items-center justify-between gap-3 px-6 py-4 cursor-pointer bg-gradient-to-r from-emerald-900 to-emerald-700 hover:from-emerald-950 hover:to-emerald-800 transition-colors"
         >
           <div className="flex items-center gap-3 flex-wrap">
             <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
@@ -358,7 +358,7 @@ export default function TaskManagement({ currentUser, sessionId, isSessionClosed
                   type="text"
                   value={newTache.titre}
                   onChange={(e) => setNewTache({ ...newTache, titre: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600"
                   required
                 />
               </div>
@@ -368,7 +368,7 @@ export default function TaskManagement({ currentUser, sessionId, isSessionClosed
                   type="date"
                   value={newTache.date_effectuer}
                   onChange={(e) => setNewTache({ ...newTache, date_effectuer: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600"
                   required
                 />
               </div>
@@ -378,7 +378,7 @@ export default function TaskManagement({ currentUser, sessionId, isSessionClosed
               <textarea
                 value={newTache.description}
                 onChange={(e) => setNewTache({ ...newTache, description: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600"
                 rows={2}
               />
             </div>
@@ -388,7 +388,7 @@ export default function TaskManagement({ currentUser, sessionId, isSessionClosed
                 <select
                   value={newTache.degre_importance}
                   onChange={(e) => setNewTache({ ...newTache, degre_importance: e.target.value as any })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600"
                 >
                   <option value="Basse">Basse</option>
                   <option value="Moyenne">Moyenne</option>
@@ -401,7 +401,7 @@ export default function TaskManagement({ currentUser, sessionId, isSessionClosed
                 <select
                   value={newTache.utilisateur_charge}
                   onChange={(e) => setNewTache({ ...newTache, utilisateur_charge: e.target.value as any })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600"
                 >
                   <option value="Ahlem">Ahlem</option>
                   <option value="Islem">Islem</option>
@@ -419,7 +419,7 @@ export default function TaskManagement({ currentUser, sessionId, isSessionClosed
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                className="px-4 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800"
               >
                 Ajouter
               </button>
@@ -684,7 +684,7 @@ export default function TaskManagement({ currentUser, sessionId, isSessionClosed
                         onChange={(e) => setReportingTemp({ ...reportingTemp, [tache.id]: e.target.value })}
                         disabled={!canEditRemarks || isSessionClosed}
                         placeholder="Décrivez ce qui a été fait pour cette tâche..."
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600"
                         rows={2}
                       />
                     </div>

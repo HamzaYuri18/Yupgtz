@@ -197,15 +197,8 @@ const XLSXUploader: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="bg-white/90 backdrop-blur-sm rounded-xl shadow-2xl p-8 border border-white/20">
-        <div className="flex items-center space-x-3 mb-6">
-          <div className="p-2 bg-gradient-to-r from-green-500 to-emerald-500 rounded-lg shadow-md">
-            <Upload className="w-6 h-6 text-white" />
-          </div>
-          <h2 className="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">Import de fichiers XLSX</h2>
-        </div>
-
+    <div>
+      <div className="bg-white rounded-2xl shadow-sm p-5 sm:p-8">
         {/* Saisie du mois */}
         <div className="mb-6">
           <label htmlFor="month" className="block text-sm font-medium text-gray-700 mb-2">
@@ -343,7 +336,7 @@ Note: La première ligne doit contenir les en-têtes. Les colonnes NUM_TEL et NU
               id="irds-name"
               value={irdsName}
               onChange={(e) => setIrdsName(e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all duration-200 bg-gradient-to-r from-purple-50 to-white"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all duration-200 bg-gradient-to-r from-purple-50 to-white"
               placeholder="Ex: IRDS_Juin_2026"
               required
             />
@@ -404,7 +397,7 @@ Note: La première ligne doit contenir les en-têtes. Les colonnes NUM_TEL et NU
                 <button
                   onClick={handleIrdsUpload}
                   disabled={isIrdsUploading || !irdsName.trim()}
-                  className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:from-gray-300 disabled:to-gray-400 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 flex items-center space-x-2 mx-auto shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                  className="bg-emerald-700 hover:bg-emerald-800 disabled: disabled: text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 flex items-center space-x-2 mx-auto shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
                 >
                   {isIrdsUploading ? (
                     <div className="w-5 h-5 border-2 border-white/70 border-t-white rounded-full animate-spin"></div>

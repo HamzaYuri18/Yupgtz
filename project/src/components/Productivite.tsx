@@ -359,7 +359,7 @@ const Productivite: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-slate-800 via-slate-700 to-emerald-800 rounded-2xl p-6 text-white shadow-xl">
+      <div className="bg-gradient-to-br from-emerald-950 to-emerald-800 rounded-2xl p-6 text-white shadow-lg">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3 mb-1">
             <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
@@ -657,7 +657,7 @@ const Productivite: React.FC = () => {
                               type="date"
                               value={editDate}
                               onChange={e => setEditDate(e.target.value)}
-                              className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-indigo-400 focus:border-transparent"
+                              className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                             />
                             <button onClick={() => setEditingMois(null)} className="text-gray-400 hover:text-gray-600">
                               <X className="w-4 h-4" />

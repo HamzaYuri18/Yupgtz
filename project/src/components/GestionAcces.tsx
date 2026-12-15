@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Save, RefreshCw, CheckCircle, XCircle, User, AlertCircle, Lock } from 'lucide-react';
+import { Save, RefreshCw, CheckCircle, XCircle, User, AlertCircle, Lock } from 'lucide-react';
 import {
   getUserPermissions,
   saveUserPermissions,
@@ -120,18 +120,8 @@ const GestionAcces: React.FC<GestionAccesProps> = ({ currentUser }) => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <div className="flex items-center space-x-3 mb-2">
-          <div className="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
-            <Shield className="w-5 h-5 text-emerald-700" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-gray-900">Gestion des Acces</h2>
-            <p className="text-sm text-gray-500">Configurez les rubriques accessibles pour chaque utilisateur</p>
-          </div>
-        </div>
-
-        <div className="mt-4 flex items-start space-x-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
+      <div>
+        <div className="flex items-start space-x-2 bg-amber-50 border border-amber-200 rounded-2xl p-4">
           <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
           <p className="text-xs text-amber-700">
             Les modifications prennent effet a la prochaine connexion de l'utilisateur.

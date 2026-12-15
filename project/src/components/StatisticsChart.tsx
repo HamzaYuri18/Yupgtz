@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { PieChart, Calendar, TrendingUp, Download } from 'lucide-react';
+import { PieChart, Calendar, Download } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import * as XLSX from 'xlsx';
 
@@ -242,17 +242,13 @@ export default function StatisticsChart({ username }: StatisticsChartProps) {
 
   return (
     <div className="bg-white rounded-lg shadow-lg p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center space-x-3">
-          <TrendingUp className="w-6 h-6 text-blue-600" />
-          <h2 className="text-xl font-bold text-gray-800">Statistiques par Branche</h2>
-        </div>
-        <div className="flex items-center space-x-2">
+      <div className="flex items-center justify-end mb-6">
+        <div className="flex flex-wrap items-center gap-2">
           <Calendar className="w-5 h-5 text-gray-500" />
           <select
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(Number(e.target.value))}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
           >
             {months.map(month => (
               <option key={month.value} value={month.value}>
@@ -263,7 +259,7 @@ export default function StatisticsChart({ username }: StatisticsChartProps) {
           <select
             value={selectedYear}
             onChange={(e) => setSelectedYear(Number(e.target.value))}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
           >
             {years.map(year => (
               <option key={year} value={year}>

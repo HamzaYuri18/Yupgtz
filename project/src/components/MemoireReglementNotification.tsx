@@ -41,7 +41,7 @@ const MemoireReglementNotification: React.FC = () => {
       <button
         onClick={handleOpen}
         title="Mémoires de règlements"
-        className={`fixed left-4 bottom-4 z-[109] flex items-center justify-center w-11 h-11 rounded-full shadow-lg hover:shadow-xl bg-gradient-to-br from-gray-900 to-emerald-700 transition-all duration-300 hover:scale-110 ${
+        className={`fixed left-4 lg:left-64 bottom-4 z-[109] flex items-center justify-center w-11 h-11 rounded-full shadow-lg hover:shadow-xl bg-gradient-to-br from-gray-900 to-emerald-700 transition-all duration-300 hover:scale-110 ${
           visible ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
       >
@@ -51,7 +51,7 @@ const MemoireReglementNotification: React.FC = () => {
 
       {/* Notification popup */}
       <div
-        className={`fixed left-4 bottom-4 z-[110] w-80 transition-all duration-500 ease-out ${
+        className={`fixed left-4 lg:left-64 bottom-4 z-[110] w-80 transition-all duration-500 ease-out ${
           visible
             ? 'translate-x-0 opacity-100'
             : '-translate-x-[22rem] opacity-0 pointer-events-none'
@@ -76,7 +76,7 @@ const MemoireReglementNotification: React.FC = () => {
           }
         `}</style>
 
-        <div className="bg-white/96 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden">
           {/* Header */}
           <div className="bg-gradient-to-r from-gray-900 via-slate-800 to-emerald-700 px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2.5">

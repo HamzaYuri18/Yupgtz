@@ -197,13 +197,13 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-6 rounded-lg shadow-lg">
+      <div className="bg-gradient-to-br from-emerald-950 to-emerald-800 text-white p-6 rounded-2xl shadow-lg">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <MessageSquare className="w-8 h-8" />
             <div>
               <h2 className="text-2xl font-bold">Historique SMS</h2>
-              <p className="text-blue-100 mt-1">
+              <p className="text-emerald-100/80 mt-1">
                 {filteredHistory.length} SMS envoyé{filteredHistory.length > 1 ? 's' : ''}
               </p>
             </div>
@@ -252,7 +252,7 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
                 type="date"
                 value={dateDebut}
                 onChange={(e) => setDateDebut(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
               />
             </div>
 
@@ -264,7 +264,7 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
                 type="date"
                 value={dateFin}
                 onChange={(e) => setDateFin(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
               />
             </div>
 
@@ -373,7 +373,7 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
                   className={`flex items-center space-x-1 px-4 py-2 rounded-lg font-medium transition-colors ${
                     currentPage === 1
                       ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                      : 'bg-blue-600 text-white hover:bg-blue-700'
+                      : 'bg-emerald-700 text-white hover:bg-emerald-800'
                   }`}
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -386,7 +386,7 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
                   className={`flex items-center space-x-1 px-4 py-2 rounded-lg font-medium transition-colors ${
                     currentPage === totalPages
                       ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                      : 'bg-blue-600 text-white hover:bg-blue-700'
+                      : 'bg-emerald-700 text-white hover:bg-emerald-800'
                   }`}
                 >
                   <span>Suivant</span>
@@ -418,7 +418,7 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
                   value={manualEntry.destinataire}
                   onChange={e => setManualEntry({ ...manualEntry, destinataire: e.target.value })}
                   placeholder="Ex: 20123456"
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 />
               </div>
               <div>
@@ -427,7 +427,7 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
                   type="text"
                   value={manualEntry.client}
                   onChange={e => setManualEntry({ ...manualEntry, client: e.target.value })}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 />
               </div>
               <div>
@@ -436,7 +436,7 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
                   type="text"
                   value={manualEntry.numeroContrat}
                   onChange={e => setManualEntry({ ...manualEntry, numeroContrat: e.target.value })}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
                 />
               </div>
               <div>
@@ -445,7 +445,7 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
                   value={manualEntry.description}
                   onChange={e => setManualEntry({ ...manualEntry, description: e.target.value })}
                   rows={4}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-transparent resize-none"
                 />
               </div>
               {addError && (
@@ -455,7 +455,7 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
                 <button
                   onClick={handleAddManualEntry}
                   disabled={addSaving}
-                  className="flex-1 flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold rounded-xl hover:from-blue-700 hover:to-blue-800 disabled:opacity-50 transition-all"
+                  className="bg-emerald-700 hover:bg-emerald-800 flex-1 flex items-center justify-center gap-2 py-3 text-white font-semibold rounded-xl disabled:opacity-50 transition-all"
                 >
                   {addSaving ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Plus className="w-4 h-4" />}
                   Enregistrer
