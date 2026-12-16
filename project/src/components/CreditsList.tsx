@@ -11,6 +11,7 @@ import ReportingRecouvrementModal from './ReportingRecouvrementModal';
 import ImpayesPdfModal from './ImpayesPdfModal';
 import AnimatedNumber from './AnimatedNumber';
 import { formatDT, type ImpayeCredit } from '../utils/impayesPdf';
+import { createFuzzyMatcher } from '../utils/fuzzySearch';
 import './credits.css';
 
 const CreditsList: React.FC = () => {
@@ -25,6 +26,8 @@ const CreditsList: React.FC = () => {
     mois: new Date().toISOString().slice(0, 7),
     nomClient: ''
   });
+  // Résultats proches de la saisie, ou crédits trouvés seulement hors du mois affiché
+  const [searchInfo, setSearchInfo] = useState<{ approche: boolean; horsMois: number }>({ approche: false, horsMois: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'mois' | 'tous'>('mois');
   const [activeFilter, setActiveFilter] = useState<'none' | 'echeances' | 'retard' | 'calendrier'>('none');
@@ -310,11 +313,25 @@ const CreditsList: React.FC = () => {
     });
   };
 
-  const normalizeString = (str: string) => {
-    return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  };
-
   const applyFilters = () => {
+    const search = createFuzzyMatcher(credits, filters.nomClient);
+    const passesFilters = (credit: (typeof credits)[number]) => {
+      const creditDate = credit.date_credit ? new Date(credit.date_credit) : new Date();
+      const fromDate = filters.dateFrom ? new Date(filters.dateFrom) : new Date('1900-01-01');
+      const toDate = filters.dateTo ? new Date(filters.dateTo) : new Date('2100-12-31');
+
+      fromDate.setHours(0, 0, 0, 0);
+      toDate.setHours(23, 59, 59, 999);
+      creditDate.setHours(0, 0, 0, 0);
+
+      return (
+        (filters.statut === 'all' || credit.statut === filters.statut) &&
+        (filters.branche === 'all' || credit.branche === filters.branche) &&
+        (filters.createdBy === 'all' || credit.cree_par === filters.createdBy) &&
+        creditDate >= fromDate && creditDate <= toDate &&
+        search.matches(credit)
+      );
+    };
     let filtered = viewMode === 'mois'
       ? getCreditsByMonth(filters.mois)
       : credits;
@@ -330,32 +347,15 @@ const CreditsList: React.FC = () => {
         return c.date_paiement_prevue.slice(0, 10) === calendarDate;
       });
     } else {
-      filtered = filtered.filter(credit => {
-        const creditDate = credit.date_credit ? new Date(credit.date_credit) : new Date();
-        const fromDate = filters.dateFrom ? new Date(filters.dateFrom) : new Date('1900-01-01');
-        const toDate = filters.dateTo ? new Date(filters.dateTo) : new Date('2100-12-31');
-
-        fromDate.setHours(0, 0, 0, 0);
-        toDate.setHours(23, 59, 59, 999);
-        creditDate.setHours(0, 0, 0, 0);
-
-        // Filtre par nom de client ou numéro de contrat, avec tolérance
-        const matchesClientName = filters.nomClient
-          ? normalizeString(credit.assure || '').includes(normalizeString(filters.nomClient)) ||
-            normalizeString(credit.numero_contrat || '').includes(normalizeString(filters.nomClient))
-          : true;
-
-        return (
-          (filters.statut === 'all' || credit.statut === filters.statut) &&
-          (filters.branche === 'all' || credit.branche === filters.branche) &&
-          (filters.createdBy === 'all' || credit.cree_par === filters.createdBy) &&
-          creditDate >= fromDate && creditDate <= toDate &&
-          matchesClientName
-        );
-      });
+      filtered = filtered.filter(passesFilters);
     }
 
     setFilteredCredits(filtered);
+    const searching = activeFilter === 'none' && filters.nomClient.trim() !== '';
+    setSearchInfo({
+      approche: searching && search.approche && filtered.length > 0,
+      horsMois: searching && viewMode === 'mois' && filtered.length === 0 ? credits.filter(passesFilters).length : 0
+    });
   };
 
   const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement>) => {
@@ -1159,6 +1159,11 @@ const CreditsList: React.FC = () => {
                     className={`${fieldClass} w-full pl-9`}
                   />
                 </span>
+                {searchInfo.approche && (
+                  <span role="status" className="cr-fade mt-1 block text-xs font-medium text-amber-700">
+                    Aucun résultat exact : voici les plus proches, à vérifier.
+                  </span>
+                )}
               </label>
               {viewMode === 'mois' && (
                 <label className={labelClass}>
@@ -1461,6 +1466,11 @@ const CreditsList: React.FC = () => {
                 : activeFilter === 'calendrier'
                 ? 'Aucun crédit non payé à cette date'
                 : 'Aucun crédit trouvé avec les filtres sélectionnés'}
+              {searchInfo.horsMois > 0 && (
+                <button type="button" onClick={() => handleViewModeChange('tous')} className="mt-2 text-sm font-semibold text-emerald-700 hover:underline">
+                  Chercher dans tous les mois ({searchInfo.horsMois} crédit{searchInfo.horsMois > 1 ? 's' : ''})
+                </button>
+              )}
             </div>
           )}
         </div>

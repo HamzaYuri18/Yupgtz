@@ -6,7 +6,7 @@ type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 
 export type SearchMode = 'contrat' | 'assure';
 
-const normalizeName = (value: unknown): string =>
+export const normalizeName = (value: unknown): string =>
   String(value ?? '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -15,7 +15,7 @@ const normalizeName = (value: unknown): string =>
     .trim();
 
 /** Ignore espaces, tirets, barres obliques et caractères invisibles. */
-const compact = (value: unknown): string => normalizeName(value).replace(/ /g, '');
+export const compact = (value: unknown): string => normalizeName(value).replace(/ /g, '');
 
 const distance = (a: string, b: string): number => {
   const row = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -32,10 +32,10 @@ const distance = (a: string, b: string): number => {
 };
 
 /** Confond O et 0, I, L et 1, souvent échangés à la saisie. */
-const lookalike = (value: unknown): string => compact(value).replace(/o/g, '0').replace(/[il]/g, '1');
+export const lookalike = (value: unknown): string => compact(value).replace(/o/g, '0').replace(/[il]/g, '1');
 
 /** Ignore les zéros de remplissage : CI0111N00002464 = CI111N2464. */
-const withoutPadding = (value: unknown): string => compact(value).replace(/([a-z])0+(?=\d)/g, '$1');
+export const withoutPadding = (value: unknown): string => compact(value).replace(/([a-z])0+(?=\d)/g, '$1');
 
 /** Numéro exact d'abord ; à défaut seulement, les écritures voisines du même numéro. */
 const filterByContract = (rows: Row[], term: string): { rows: Row[]; approche: boolean } => {
