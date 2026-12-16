@@ -28,7 +28,28 @@
 .cr-collapse > div { overflow: hidden; min-height: 0; visibility: hidden; transition: visibility 0.3s; }
 .cr-collapse[data-open='true'] > div { visibility: visible; }
 
+/* Lignes de tableau : glissement horizontal, sans barre de défilement passagère */
+@keyframes cr-row { from { opacity: 0; transform: translateX(-12px); } }
+.cr-row { animation: cr-row 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+
+/* Icônes qui se dessinent ; le trait redevient normal à la fin */
+@keyframes cr-trace { from { stroke-dasharray: 80; stroke-dashoffset: 80; } to { stroke-dasharray: 80; stroke-dashoffset: 0; } }
+.cr-trace svg > * { animation: cr-trace 0.9s ease-out 0.25s backwards; }
+
+/* Reflet unique sur un bandeau (parent : relative + overflow-hidden) */
+@keyframes cr-shine { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(420%) skewX(-18deg); } }
+.cr-shine { position: absolute; inset: 0 auto 0 0; width: 30%; pointer-events: none; transform: translateX(-120%); background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.12), transparent); animation: cr-shine 1.4s ease-in-out 0.35s; }
+
+/* Blocs d'attente pendant un chargement */
+@keyframes cr-skeleton { from { background-position: 200% 0; } to { background-position: -100% 0; } }
+.cr-skeleton { border-radius: 0.5rem; background: linear-gradient(90deg, #eef2f6 35%, #f8fafc 50%, #eef2f6 65%) 0 0 / 200% 100%; animation: cr-skeleton 1.4s linear infinite; }
+
+/* Barres : largeur qui suit les données */
+.cr-fill { transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+
 @media (prefers-reduced-motion: reduce) {
+  .cr-row, .cr-trace svg > *, .cr-shine, .cr-skeleton { animation: none; }
+  .cr-fill { transition: none; }
   .cr-rise, .cr-fade, .cr-pop, .cr-grow, .cr-scan, .cr-sweep, .cr-check, .cr-dot::after { animation: none; }
   .cr-lift, .cr-collapse, .cr-collapse > div { transition: none; }
   .cr-lift:hover { transform: none; }

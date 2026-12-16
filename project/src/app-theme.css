@@ -22,7 +22,7 @@
 .app-page > :is(.space-y-6, .space-y-5) > :nth-child(n + 4) { animation-delay: 0.24s; }
 
 /* Toutes les fenêtres : voile en fondu, contenu qui se pose */
-.app-shell .fixed.inset-0 { animation: app-fade 0.2s ease-out backwards; }
+.app-shell .fixed.inset-0 { margin: 0 !important; animation: app-fade 0.2s ease-out backwards; }
 .app-shell .fixed.inset-0 > .bg-white { animation: app-pop 0.38s var(--app-ease) backwards; }
 
 /* Cartes : même arrondi, même bordure, même ombre */

@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { CreditCard as Edit2, Check, X, DollarSign, TrendingDown, TrendingUp, Download, Filter, Heart, Unlock, Eye, Users } from 'lucide-react';
+import { CreditCard as Edit2, Check, X, DollarSign, TrendingDown, TrendingUp, Download, Filter, Heart, Unlock, Eye, Users, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { expensesSupabase } from '../lib/expensesSupabase';
 import * as XLSX from 'xlsx';
+import AnimatedNumber from './AnimatedNumber';
+import './credits.css';
 
 interface QuinzaineData {
   id?: string;
@@ -517,22 +519,38 @@ const EtatCommissions: React.FC = () => {
   const avgCharges = countFiltered > 0 ? filteredQuinzaines.reduce((sum, q) => sum + q.total_charges, 0) / countFiltered : 0;
   const avgDepenses = countFiltered > 0 ? filteredQuinzaines.reduce((sum, q) => sum + q.total_depenses, 0) / countFiltered : 0;
 
+  const premierChargement = loading && quinzaines.length === 0;
+  const maxNonLiquidee = Math.max(0, ...nonLiquidePeriodes.map(q => q.commission_nette));
+
   return (
     <div className="space-y-6">
       {/* Header + filters */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+      <div className="relative overflow-hidden bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        {loading && (
+          <div className="absolute inset-x-0 top-0 h-0.5 overflow-hidden" aria-hidden="true">
+            <div className="cr-sweep h-full w-1/3 bg-emerald-600" />
+          </div>
+        )}
         <div className="flex items-center justify-end">
           <button
             onClick={loadQuinzaines}
             disabled={loading}
-            className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:bg-gray-400"
+            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:bg-gray-400"
           >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             {loading ? 'Chargement...' : 'Actualiser'}
           </button>
         </div>
 
-        {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">{error}</div>}
-        {success && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-600 text-sm">{success}</div>}
+        {error && <div role="alert" className="cr-pop mt-4 mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">{error}</div>}
+        {success && (
+          <div role="status" className="cr-pop mt-4 mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm flex items-center gap-2">
+            <svg viewBox="0 0 24 24" className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path className="cr-check" d="M5 13l4 4L19 7" />
+            </svg>
+            {success}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-end gap-4 mt-4">
           <div className="flex items-center space-x-2">
@@ -567,7 +585,7 @@ const EtatCommissions: React.FC = () => {
           {(filterAnnee !== 'all' || filterQuinzaine !== 'all') && (
             <button
               onClick={() => { setFilterAnnee('all'); setFilterQuinzaine('all'); }}
-              className="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+              className="cr-fade px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
             >
               Réinitialiser
             </button>
@@ -577,47 +595,47 @@ const EtatCommissions: React.FC = () => {
 
       {/* Summary cards row 1 */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl shadow-md border-l-4 border-sky-500 p-5">
+        <div className="cr-rise cr-lift bg-white rounded-xl shadow-md border-l-4 border-sky-500 p-5" style={{ animationDelay: '120ms' }}>
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-sky-100 rounded-xl flex items-center justify-center flex-shrink-0">
+            <div className="cr-trace w-10 h-10 bg-sky-100 rounded-xl flex items-center justify-center flex-shrink-0">
               <DollarSign className="w-5 h-5 text-sky-600" />
             </div>
             <div>
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-0.5">Total Commissions</p>
-              <p className="text-lg font-bold text-sky-700">{fmt(totalComm)}</p>
+              <p className="text-lg font-bold text-sky-700"><AnimatedNumber value={totalComm} decimals={3} /> DT</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl shadow-md border-l-4 border-rose-500 p-5">
+        <div className="cr-rise cr-lift bg-white rounded-xl shadow-md border-l-4 border-rose-500 p-5" style={{ animationDelay: '190ms' }}>
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-rose-100 rounded-xl flex items-center justify-center flex-shrink-0">
+            <div className="cr-trace w-10 h-10 bg-rose-100 rounded-xl flex items-center justify-center flex-shrink-0">
               <TrendingDown className="w-5 h-5 text-rose-600" />
             </div>
             <div>
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-0.5">Total Charges</p>
-              <p className="text-lg font-bold text-rose-700">{fmt(totalCharges)}</p>
+              <p className="text-lg font-bold text-rose-700"><AnimatedNumber value={totalCharges} decimals={3} /> DT</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl shadow-md border-l-4 border-amber-500 p-5">
+        <div className="cr-rise cr-lift bg-white rounded-xl shadow-md border-l-4 border-amber-500 p-5" style={{ animationDelay: '260ms' }}>
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center flex-shrink-0">
+            <div className="cr-trace w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center flex-shrink-0">
               <TrendingDown className="w-5 h-5 text-amber-600" />
             </div>
             <div>
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-0.5">Total Dépenses</p>
-              <p className="text-lg font-bold text-amber-700">{fmt(totalDep)}</p>
+              <p className="text-lg font-bold text-amber-700"><AnimatedNumber value={totalDep} decimals={3} /> DT</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl shadow-md border-l-4 border-emerald-500 p-5">
+        <div className="cr-rise cr-lift bg-white rounded-xl shadow-md border-l-4 border-emerald-500 p-5" style={{ animationDelay: '330ms' }}>
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center flex-shrink-0">
+            <div className="cr-trace w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center flex-shrink-0">
               <TrendingUp className="w-5 h-5 text-emerald-600" />
             </div>
             <div>
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-0.5">Total Net</p>
-              <p className={`text-lg font-bold ${totalNette >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>{fmt(totalNette)}</p>
+              <p className={`text-lg font-bold ${totalNette >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}><AnimatedNumber value={totalNette} decimals={3} /> DT</p>
             </div>
           </div>
         </div>
@@ -632,47 +650,47 @@ const EtatCommissions: React.FC = () => {
         {/* Three stat cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
           {/* Commission */}
-          <div className="bg-sky-50 rounded-xl p-4 border border-sky-100">
+          <div className="cr-rise cr-lift bg-sky-50 rounded-xl p-4 border border-sky-100" style={{ animationDelay: '260ms' }}>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <DollarSign className="w-4 h-4 text-sky-600" />
                 <span className="text-xs font-semibold text-sky-700 uppercase tracking-wide">Commission</span>
               </div>
-              <span className="text-xl font-black text-sky-700">{pct(totalComm)}%</span>
+              <span className="text-xl font-black text-sky-700"><AnimatedNumber value={pct(totalComm)} />%</span>
             </div>
-            <p className="text-xl font-bold text-sky-900">{fmt(totalComm)}</p>
+            <p className="text-xl font-bold text-sky-900"><AnimatedNumber value={totalComm} decimals={3} /> DT</p>
             <div className="mt-3 h-2 bg-sky-100 rounded-full overflow-hidden">
-              <div className="h-full bg-sky-500 rounded-full transition-all" style={{ width: `${pct(totalComm)}%` }} />
+              <div className="cr-fill h-full bg-sky-500 rounded-full" style={{ width: `${pct(totalComm)}%` }} />
             </div>
           </div>
 
           {/* Commission Vie */}
-          <div className="bg-pink-50 rounded-xl p-4 border border-pink-100">
+          <div className="cr-rise cr-lift bg-pink-50 rounded-xl p-4 border border-pink-100" style={{ animationDelay: '340ms' }}>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <Heart className="w-4 h-4 text-pink-600" />
                 <span className="text-xs font-semibold text-pink-700 uppercase tracking-wide">Commission Vie</span>
               </div>
-              <span className="text-xl font-black text-pink-700">{pct(totalVie)}%</span>
+              <span className="text-xl font-black text-pink-700"><AnimatedNumber value={pct(totalVie)} />%</span>
             </div>
-            <p className="text-xl font-bold text-pink-900">{fmt(totalVie)}</p>
+            <p className="text-xl font-bold text-pink-900"><AnimatedNumber value={totalVie} decimals={3} /> DT</p>
             <div className="mt-3 h-2 bg-pink-100 rounded-full overflow-hidden">
-              <div className="h-full bg-pink-500 rounded-full transition-all" style={{ width: `${pct(totalVie)}%` }} />
+              <div className="cr-fill h-full bg-pink-500 rounded-full" style={{ width: `${pct(totalVie)}%` }} />
             </div>
           </div>
 
           {/* Commission Libérée */}
-          <div className="bg-violet-50 rounded-xl p-4 border border-violet-100">
+          <div className="cr-rise cr-lift bg-violet-50 rounded-xl p-4 border border-violet-100" style={{ animationDelay: '420ms' }}>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <Unlock className="w-4 h-4 text-violet-600" />
                 <span className="text-xs font-semibold text-violet-700 uppercase tracking-wide">Comm. Libérée</span>
               </div>
-              <span className="text-xl font-black text-violet-700">{pct(totalLib)}%</span>
+              <span className="text-xl font-black text-violet-700"><AnimatedNumber value={pct(totalLib)} />%</span>
             </div>
-            <p className="text-xl font-bold text-violet-900">{fmt(totalLib)}</p>
+            <p className="text-xl font-bold text-violet-900"><AnimatedNumber value={totalLib} decimals={3} /> DT</p>
             <div className="mt-3 h-2 bg-violet-100 rounded-full overflow-hidden">
-              <div className="h-full bg-violet-500 rounded-full transition-all" style={{ width: `${pct(totalLib)}%` }} />
+              <div className="cr-fill h-full bg-violet-500 rounded-full" style={{ width: `${pct(totalLib)}%` }} />
             </div>
           </div>
         </div>
@@ -680,16 +698,16 @@ const EtatCommissions: React.FC = () => {
         {/* Stacked progress bar */}
         {totalAllComm > 0 && (
           <div>
-            <div className="flex h-3 rounded-full overflow-hidden gap-0.5">
-              <div className="bg-sky-500 transition-all" style={{ width: `${pct(totalComm)}%` }} title={`Commission: ${pct(totalComm)}%`} />
-              <div className="bg-pink-500 transition-all" style={{ width: `${pct(totalVie)}%` }} title={`Commission Vie: ${pct(totalVie)}%`} />
-              <div className="bg-violet-500 transition-all" style={{ width: `${pct(totalLib)}%` }} title={`Commission Libérée: ${pct(totalLib)}%`} />
+            <div className="cr-grow flex h-3 rounded-full overflow-hidden gap-0.5">
+              <div className="cr-fill bg-sky-500" style={{ width: `${pct(totalComm)}%` }} title={`Commission: ${pct(totalComm)}%`} />
+              <div className="cr-fill bg-pink-500" style={{ width: `${pct(totalVie)}%` }} title={`Commission Vie: ${pct(totalVie)}%`} />
+              <div className="cr-fill bg-violet-500" style={{ width: `${pct(totalLib)}%` }} title={`Commission Libérée: ${pct(totalLib)}%`} />
             </div>
-            <div className="flex gap-5 mt-2 text-xs text-gray-500">
+            <div className="flex flex-wrap gap-x-5 gap-y-1 mt-2 text-xs text-gray-500">
               <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-sky-500 inline-block" />Commission {pct(totalComm)}%</span>
               <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-pink-500 inline-block" />Vie {pct(totalVie)}%</span>
               <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-violet-500 inline-block" />Libérée {pct(totalLib)}%</span>
-              <span className="ml-auto font-semibold text-gray-700">Total: {fmt(totalAllComm)}</span>
+              <span className="ml-auto font-semibold text-gray-700">Total: <AnimatedNumber value={totalAllComm} decimals={3} /> DT</span>
             </div>
           </div>
         )}
@@ -704,30 +722,43 @@ const EtatCommissions: React.FC = () => {
               Commissions Non Liquidées ({nonLiquidePeriodes.length})
             </h3>
             <span className="px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">
-              Total à liquider: {fmt(totalNonLiquidee)}
+              Total à liquider: <AnimatedNumber value={totalNonLiquidee} decimals={3} /> DT
             </span>
           </div>
 
-          {nonLiquidePeriodes.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center py-6 text-gray-400">
-              <Check className="w-10 h-10 text-emerald-500 mb-2" />
+          {premierChargement ? (
+            <div className="space-y-3" aria-hidden="true">
+              {[0, 1, 2, 3].map(i => <div key={i} className="cr-skeleton h-9" style={{ animationDelay: `${i * 90}ms` }} />)}
+            </div>
+          ) : nonLiquidePeriodes.length === 0 ? (
+            <div className="cr-fade flex-1 flex flex-col items-center justify-center py-6 text-gray-400">
+              <span className="cr-trace"><Check className="w-10 h-10 text-emerald-500 mb-2" /></span>
               <p className="text-sm font-medium">Toutes les commissions sont liquidées !</p>
             </div>
           ) : (
             <div className="flex-1 max-h-60 overflow-y-auto divide-y divide-gray-100 pr-2">
-              {nonLiquidePeriodes.map((q) => (
-                <div key={`${q.annee}-${q.mois}-${q.quinzaine}`} className="py-2.5 flex items-center justify-between hover:bg-gray-50/50 px-2 rounded-lg transition-colors">
-                  <div>
+              {nonLiquidePeriodes.map((q, i) => (
+                <div key={`${q.annee}-${q.mois}-${q.quinzaine}`} className="cr-row py-2.5 flex items-center justify-between gap-4 hover:bg-gray-50 px-2 rounded-lg transition-colors" style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
+                  <div className="flex-1 min-w-0">
                     <p className="font-semibold text-gray-900 text-sm">
                       {moisNoms[q.mois - 1]} {q.annee} — Quinzaine {q.quinzaine}
                     </p>
                     <p className="text-xs text-gray-500">
                       Du {formatDate(q.date_debut)} au {formatDate(q.date_fin)}
                     </p>
+                    {q.commission_nette > 0 && (
+                      <div className="mt-1.5 h-1 bg-amber-100 rounded-full overflow-hidden" aria-hidden="true">
+                        <div
+                          className="cr-grow cr-fill h-full bg-amber-500 rounded-full"
+                          style={{ width: `${(q.commission_nette / maxNonLiquidee) * 100}%`, animationDelay: `${150 + Math.min(i, 8) * 45}ms` }}
+                        />
+                      </div>
+                    )}
                   </div>
-                  <div className="text-right">
-                    <p className="font-bold text-amber-600 text-sm">{fmt(q.commission_nette)}</p>
-                    <span className="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200 font-medium">
+                  <div className="text-right flex-shrink-0">
+                    <p className="font-bold text-amber-700 text-sm">{fmt(q.commission_nette)}</p>
+                    <span className="inline-flex items-center gap-1.5 text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200 font-medium">
+                      <span className="cr-dot" aria-hidden="true" />
                       En attente
                     </span>
                   </div>
@@ -747,14 +778,14 @@ const EtatCommissions: React.FC = () => {
 
           {/* Moyennes */}
           <div className="grid grid-cols-2 gap-4 mb-5">
-            <div className="bg-red-50/40 border border-red-100 rounded-xl p-4">
+            <div className="cr-lift bg-red-50/40 border border-red-100 rounded-xl p-4">
               <span className="text-xs font-semibold text-red-700 uppercase tracking-wide block mb-1">Moyenne Charges</span>
-              <p className="text-lg font-extrabold text-red-800">{fmt(avgCharges)}</p>
+              <p className="text-lg font-extrabold text-red-800"><AnimatedNumber value={avgCharges} decimals={3} /> DT</p>
               <span className="text-[10px] text-gray-500 block mt-0.5">Moyenne sur {countFiltered} période(s)</span>
             </div>
-            <div className="bg-amber-50/40 border border-amber-100 rounded-xl p-4">
+            <div className="cr-lift bg-amber-50/40 border border-amber-100 rounded-xl p-4">
               <span className="text-xs font-semibold text-amber-700 uppercase tracking-wide block mb-1">Moyenne Dépenses</span>
-              <p className="text-lg font-extrabold text-amber-800">{fmt(avgDepenses)}</p>
+              <p className="text-lg font-extrabold text-amber-800"><AnimatedNumber value={avgDepenses} decimals={3} /> DT</p>
               <span className="text-[10px] text-gray-500 block mt-0.5">Moyenne sur {countFiltered} période(s)</span>
             </div>
           </div>
@@ -763,13 +794,13 @@ const EtatCommissions: React.FC = () => {
           <div className="flex-1 flex flex-col">
             <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Évolutions d'une quinzaine à l'autre</h4>
             <div className="flex-1 max-h-[140px] overflow-y-auto divide-y divide-gray-100 pr-2">
-              {filteredQuinzaines.slice(0, 5).map((q) => {
+              {filteredQuinzaines.slice(0, 5).map((q, i) => {
                 const evo = getEvolution(q);
                 if (!evo) return null;
                 const chargesUp = evo.chargesDiff > 0;
                 const depensesUp = evo.depensesDiff > 0;
                 return (
-                  <div key={`evo-${q.annee}-${q.mois}-${q.quinzaine}`} className="py-2 flex items-center justify-between text-xs">
+                  <div key={`evo-${q.annee}-${q.mois}-${q.quinzaine}`} className="cr-row py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs" style={{ animationDelay: `${i * 60}ms` }}>
                     <span className="font-semibold text-gray-700">
                       Q{q.quinzaine} {moisNoms[q.mois - 1].substring(0, 4)} {q.annee} <span className="text-gray-400 font-normal">vs {evo.prevPeriod}</span>
                     </span>
@@ -799,7 +830,7 @@ const EtatCommissions: React.FC = () => {
                   </div>
                 );
               })}
-              {filteredQuinzaines.length <= 1 && (
+              {!premierChargement && filteredQuinzaines.length <= 1 && (
                 <p className="text-gray-400 text-xs py-2 text-center">Pas assez de données pour calculer l'évolution.</p>
               )}
             </div>
@@ -828,12 +859,18 @@ const EtatCommissions: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100/60">
-              {filteredQuinzaines.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((quinzaine) => {
+              {premierChargement && [0, 1, 2, 3, 4].map(i => (
+                <tr key={`attente-${i}`} aria-hidden="true">
+                  <td colSpan={12} className="px-3 py-3"><div className="cr-skeleton h-8" style={{ animationDelay: `${i * 90}ms` }} /></td>
+                </tr>
+              ))}
+              {filteredQuinzaines.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((quinzaine, idx) => {
                 const editing = isEditing(quinzaine);
                 return (
                   <tr
                     key={`${quinzaine.annee}-${quinzaine.mois}-${quinzaine.quinzaine}`}
-                    className={`border-l-4 transition-all duration-200 ${
+                    style={{ animationDelay: `${idx * 40}ms` }}
+                    className={`cr-row border-l-4 transition-all duration-200 ${
                       editing
                         ? 'bg-sky-50 border-l-sky-500 ring-1 ring-inset ring-sky-200'
                         : quinzaine.statut === 'Liquidée'
@@ -982,7 +1019,7 @@ const EtatCommissions: React.FC = () => {
                           <option value="Liquidée">Liquidée</option>
                         </select>
                       ) : (
-                        <span className={`px-2 py-1 rounded-full text-xs font-bold shadow-sm ${
+                        <span className={`inline-block whitespace-nowrap px-2 py-1 rounded-full text-xs font-bold shadow-sm ${
                           quinzaine.statut === 'Liquidée' ? 'bg-green-700 text-white' : 'bg-yellow-700 text-white'
                         }`}>
                           {quinzaine.statut}
@@ -1126,9 +1163,11 @@ const EtatCommissions: React.FC = () => {
 
             <div className="flex-1 overflow-y-auto p-5">
               {salairesModal.loading ? (
-                <div className="text-center py-10 text-gray-400">Chargement...</div>
+                <div className="space-y-3" role="status" aria-label="Chargement">
+                  {[0, 1, 2].map(i => <div key={i} className="cr-skeleton h-9" style={{ animationDelay: `${i * 90}ms` }} />)}
+                </div>
               ) : salairesModal.rows.length === 0 ? (
-                <div className="text-center py-10 text-gray-500">
+                <div className="cr-fade text-center py-10 text-gray-500">
                   <Users className="w-10 h-10 mx-auto mb-2 text-gray-300" />
                   Aucun salaire liquidé sur cette période
                 </div>
@@ -1145,8 +1184,8 @@ const EtatCommissions: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                      {salairesModal.rows.map((r) => (
-                        <tr key={r.id ?? `${r.annee}-${r.mois}`} className="hover:bg-gray-50">
+                      {salairesModal.rows.map((r, i) => (
+                        <tr key={r.id ?? `${r.annee}-${r.mois}`} className="cr-row hover:bg-gray-50" style={{ animationDelay: `${Math.min(i, 10) * 50}ms` }}>
                           <td className="px-4 py-2.5 font-medium text-gray-900">{moisNoms[r.mois - 1]} {r.annee}</td>
                           <td className="px-4 py-2.5 text-gray-700">{formatDate(r.date_liquidation_salaires)}</td>
                           <td className="px-4 py-2.5 text-gray-700">{r.mode_liquidation_salaires || '-'}</td>
@@ -1161,7 +1200,7 @@ const EtatCommissions: React.FC = () => {
                       <tr>
                         <td colSpan={4} className="px-4 py-2.5 text-right font-bold text-gray-700">Total</td>
                         <td className="px-4 py-2.5 text-right font-bold text-fuchsia-700">
-                          {fmt(salairesModal.rows.reduce((s, r) => s + (Number(r.montant_salaires) || 0), 0))}
+                          <AnimatedNumber value={salairesModal.rows.reduce((s, r) => s + (Number(r.montant_salaires) || 0), 0)} decimals={3} /> DT
                         </td>
                       </tr>
                     </tfoot>
