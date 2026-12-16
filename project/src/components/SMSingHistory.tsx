@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { MessageSquare, User, Calendar, Clock, FileText, Phone, ChevronLeft, ChevronRight, Filter, X, Plus, Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { MessageSquare, User, Calendar, Clock, FileText, Phone, ChevronLeft, ChevronRight, X, Plus, Trash2, Search, AlertCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 interface SMSRecord {
@@ -19,16 +19,43 @@ interface SMSingHistoryProps {
 
 const emptyManualEntry = { destinataire: '', client: '', numeroContrat: '', description: '' };
 
+const DERNIERS_SMS = 20;
+
+interface SMSFilters {
+  destinataire: string;
+  /** Jour d'envoi ; seul, il désigne ce jour uniquement. */
+  date: string;
+  jusquau: string;
+}
+
+const NO_FILTERS: SMSFilters = { destinataire: '', date: '', jusquau: '' };
+
+/** Chiffres du numéro, sans l'indicatif tunisien. */
+const phoneDigits = (value: string) => {
+  const digits = value.replace(/\D/g, '');
+  return digits.replace(/^(00)?216(?=\d{8}$)/, '');
+};
+
+/** Début du jour local (AAAA-MM-JJ) en instant absolu : date_envoi est un timestamptz. */
+const startOfDay = (day: string, offset = 0) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d + offset).toISOString();
+};
+
 const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
   const isHamza = username?.toLowerCase() === 'hamza';
 
   const [smsHistory, setSmsHistory] = useState<SMSRecord[]>([]);
-  const [filteredHistory, setFilteredHistory] = useState<SMSRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const [dateDebut, setDateDebut] = useState('');
-  const [dateFin, setDateFin] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState<SMSFilters>(NO_FILTERS);
+  const [isSearching, setIsSearching] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const lastRequest = useRef(0);
+
+  const searchedDigits = phoneDigits(filters.destinataire);
+  const hasFilters = !!(searchedDigits || filters.date || filters.jusquau);
+  const invalidRange = !!(filters.date && filters.jusquau && filters.jusquau < filters.date);
 
   // Ajout manuel et suppression (Hamza uniquement)
   const [showAddModal, setShowAddModal] = useState(false);
@@ -41,33 +68,50 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
   const itemsPerPage = 5;
 
   useEffect(() => {
-    loadSMSHistory();
-  }, []);
-
-  useEffect(() => {
-    applyFilters();
-  }, [smsHistory, dateDebut, dateFin]);
+    if (invalidRange) return;
+    // Attend la fin de la saisie du numéro avant d'interroger la base
+    const timer = setTimeout(() => {
+      setCurrentPage(1);
+      loadSMSHistory();
+    }, searchedDigits ? 350 : 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchedDigits, filters.date, filters.jusquau]);
 
   const loadSMSHistory = async () => {
+    const request = ++lastRequest.current;
+    setIsSearching(true);
     try {
-      setIsLoading(true);
-
-      const { data, error } = await supabase
+      let query = supabase
         .from('smsing')
         .select('*')
-        .order('date_envoi', { ascending: false })
-        .limit(20);
+        .order('date_envoi', { ascending: false });
 
-      if (error) {
-        console.error('Erreur chargement historique SMS:', error);
-        return;
-      }
+      // Les numéros sont enregistrés avec ou sans espaces ni indicatif : tri précis ci-dessous
+      if (searchedDigits) query = query.ilike('destinataire', `%${searchedDigits.split('').join('%')}%`);
+      if (filters.date) query = query.gte('date_envoi', startOfDay(filters.date));
+      const lastDay = filters.jusquau || filters.date;
+      if (lastDay) query = query.lt('date_envoi', startOfDay(lastDay, 1));
+      if (!hasFilters) query = query.limit(DERNIERS_SMS);
 
-      setSmsHistory(data || []);
+      const { data, error } = await query;
+      // Une recherche plus récente est déjà partie
+      if (request !== lastRequest.current) return;
+      if (error) throw new Error(error.message);
+
+      const rows: SMSRecord[] = data || [];
+      setSmsHistory(searchedDigits ? rows.filter(sms => phoneDigits(sms.destinataire || '').includes(searchedDigits)) : rows);
+      setLoadError(null);
     } catch (error) {
-      console.error('Erreur:', error);
+      if (request !== lastRequest.current) return;
+      console.error('Erreur chargement historique SMS:', error);
+      setSmsHistory([]);
+      setLoadError(`Les SMS n'ont pas pu être chargés : ${error instanceof Error ? error.message : String(error)}`);
     } finally {
-      setIsLoading(false);
+      if (request === lastRequest.current) {
+        setIsSearching(false);
+        setIsLoading(false);
+      }
     }
   };
 
@@ -121,50 +165,22 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
     }
   };
 
-  const applyFilters = () => {
-    let filtered = [...smsHistory];
-
-    if (dateDebut) {
-      const startDate = new Date(dateDebut);
-      startDate.setHours(0, 0, 0, 0);
-      filtered = filtered.filter(sms => {
-        const smsDate = new Date(sms.date_envoi);
-        return smsDate >= startDate;
-      });
-    }
-
-    if (dateFin) {
-      const endDate = new Date(dateFin);
-      endDate.setHours(23, 59, 59, 999);
-      filtered = filtered.filter(sms => {
-        const smsDate = new Date(sms.date_envoi);
-        return smsDate <= endDate;
-      });
-    }
-
-    setFilteredHistory(filtered);
-    setCurrentPage(1);
-  };
-
-  const resetFilters = () => {
-    setDateDebut('');
-    setDateFin('');
-  };
-
-  const totalPages = Math.ceil(filteredHistory.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
+  const totalPages = Math.ceil(smsHistory.length / itemsPerPage);
+  // Après une suppression, la dernière page peut disparaître
+  const page = Math.min(currentPage, Math.max(1, totalPages));
+  const startIndex = (page - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
-  const currentItems = filteredHistory.slice(startIndex, endIndex);
+  const currentItems = smsHistory.slice(startIndex, endIndex);
 
   const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
+    if (page > 1) {
+      setCurrentPage(page - 1);
     }
   };
 
   const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
+    if (page < totalPages) {
+      setCurrentPage(page + 1);
     }
   };
 
@@ -183,6 +199,8 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
       })
     };
   };
+
+  const filterField = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition-shadow focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/25';
 
   if (isLoading) {
     return (
@@ -204,7 +222,9 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
             <div>
               <h2 className="text-2xl font-bold">Historique SMS</h2>
               <p className="text-emerald-100/80 mt-1">
-                {filteredHistory.length} SMS envoyé{filteredHistory.length > 1 ? 's' : ''}
+                {hasFilters
+                  ? `${smsHistory.length} SMS trouvé${smsHistory.length > 1 ? 's' : ''}`
+                  : `${smsHistory.length} SMS les plus récents`}
               </p>
             </div>
           </div>
@@ -218,72 +238,67 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
                 Ajouter un SMS
               </button>
             )}
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg p-3 transition-colors"
-            >
-              <Filter className="w-6 h-6" />
-            </button>
           </div>
         </div>
       </div>
 
-      {showFilters && (
-        <div className="bg-white rounded-lg shadow-md p-6 border border-gray-200">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 flex items-center space-x-2">
-              <Filter className="w-5 h-5 text-blue-600" />
-              <span>Filtres</span>
-            </h3>
-            <button
-              onClick={() => setShowFilters(false)}
-              className="text-gray-400 hover:text-gray-600"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Date Début
-              </label>
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:items-end">
+          <label className="block text-sm font-medium text-slate-700">
+            Numéro du destinataire
+            <span className="relative mt-1 block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
-                type="date"
-                value={dateDebut}
-                onChange={(e) => setDateDebut(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
+                type="tel"
+                value={filters.destinataire}
+                onChange={e => setFilters(f => ({ ...f, destinataire: e.target.value }))}
+                placeholder="Complet ou partiel, ex. 20123456"
+                className={`${filterField} pl-9`}
               />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Date Fin
-              </label>
-              <input
-                type="date"
-                value={dateFin}
-                onChange={(e) => setDateFin(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
-              />
-            </div>
-
-            <div className="flex items-end">
-              <button
-                onClick={resetFilters}
-                className="w-full bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
-              >
-                Réinitialiser
-              </button>
-            </div>
-          </div>
+            </span>
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Date d'envoi
+            <input
+              type="date"
+              value={filters.date}
+              onChange={e => setFilters(f => ({ ...f, date: e.target.value }))}
+              className={`${filterField} mt-1`}
+            />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Jusqu'au (facultatif)
+            <input
+              type="date"
+              value={filters.jusquau}
+              min={filters.date || undefined}
+              onChange={e => setFilters(f => ({ ...f, jusquau: e.target.value }))}
+              className={`${filterField} mt-1`}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => setFilters(NO_FILTERS)}
+            disabled={!filters.destinataire && !filters.date && !filters.jusquau}
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <X className="h-4 w-4" />
+            Effacer
+          </button>
         </div>
-      )}
+        {(invalidRange || loadError) && (
+          <p role="alert" className="mt-3 flex items-center gap-2 text-sm font-medium text-red-700">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {invalidRange ? "La date de fin est avant la date d'envoi." : loadError}
+          </p>
+        )}
+      </div>
 
-      {filteredHistory.length === 0 ? (
+      <div className={`space-y-6 transition-opacity duration-200 ${isSearching ? 'opacity-50' : ''}`} aria-busy={isSearching}>
+      {smsHistory.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-lg shadow">
           <MessageSquare className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <p className="text-gray-500 text-lg">Aucun SMS trouvé</p>
+          <p className="text-gray-500 text-lg">{hasFilters ? 'Aucun SMS ne correspond à ces filtres' : 'Aucun SMS trouvé'}</p>
         </div>
       ) : (
         <>
@@ -363,15 +378,15 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
           {totalPages > 1 && (
             <div className="flex items-center justify-between bg-white rounded-lg shadow p-4">
               <div className="text-sm text-gray-600">
-                Page {currentPage} sur {totalPages} ({filteredHistory.length} SMS)
+                Page {page} sur {totalPages} ({smsHistory.length} SMS)
               </div>
 
               <div className="flex items-center space-x-2">
                 <button
                   onClick={handlePreviousPage}
-                  disabled={currentPage === 1}
+                  disabled={page === 1}
                   className={`flex items-center space-x-1 px-4 py-2 rounded-lg font-medium transition-colors ${
-                    currentPage === 1
+                    page === 1
                       ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                       : 'bg-emerald-700 text-white hover:bg-emerald-800'
                   }`}
@@ -382,9 +397,9 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
 
                 <button
                   onClick={handleNextPage}
-                  disabled={currentPage === totalPages}
+                  disabled={page === totalPages}
                   className={`flex items-center space-x-1 px-4 py-2 rounded-lg font-medium transition-colors ${
-                    currentPage === totalPages
+                    page === totalPages
                       ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                       : 'bg-emerald-700 text-white hover:bg-emerald-800'
                   }`}
@@ -397,6 +412,7 @@ const SMSingHistory: React.FC<SMSingHistoryProps> = ({ username }) => {
           )}
         </>
       )}
+      </div>
 
       {/* ── Ajouter un SMS manuellement (Hamza uniquement) ── */}
       {showAddModal && isHamza && (
