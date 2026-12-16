@@ -1315,6 +1315,18 @@ const CreditsList: React.FC = () => {
                   in5.setDate(todayMidnight.getDate() + 5);
                   return due >= todayMidnight && due <= in5;
                 })();
+                // Détails affichés au survol du n° de contrat ou de l'assuré uniquement
+                const detailsOnHover = {
+                  onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
+                    setHoveredCredit(credit);
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    // Au-dessus de la ligne si la place le permet, sinon du côté le plus dégagé
+                    const below = rect.top < 440 && window.innerHeight - rect.bottom > rect.top;
+                    const x = Math.min(Math.max(rect.left + rect.width / 2, 208), window.innerWidth - 208);
+                    setTooltipPosition({ x, y: below ? rect.bottom + 10 : rect.top - 10, below });
+                  },
+                  onMouseLeave: () => setHoveredCredit(null)
+                };
                 return (
                 <tr
                   key={credit.id}
@@ -1323,14 +1335,6 @@ const CreditsList: React.FC = () => {
                   } ${!isPaid ? 'cursor-pointer' : 'cursor-default'}`}
                   style={index < 20 ? { animationDelay: `${index * 25}ms` } : undefined}
                   onClick={() => { if (!isPaid) setSelectedCreditForPayment(credit); }}
-                  onMouseEnter={(e) => {
-                    setHoveredCredit(credit);
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    // Au-dessus de la ligne si la place le permet, sinon du côté le plus dégagé
-                    const below = rect.top < 440 && window.innerHeight - rect.bottom > rect.top;
-                    setTooltipPosition({ x: window.innerWidth / 2, y: below ? rect.bottom + 10 : rect.top - 10, below });
-                  }}
-                  onMouseLeave={() => setHoveredCredit(null)}
                 >
                   <td className="px-2 py-3 text-center" onClick={e => e.stopPropagation()}>
                     {!isPaid && (
@@ -1343,10 +1347,10 @@ const CreditsList: React.FC = () => {
                       />
                     )}
                   </td>
-                  <td className="truncate px-2 py-3 font-medium tabular-nums text-slate-900" title={credit.numero_contrat}>
+                  <td className="truncate px-2 py-3 font-medium tabular-nums text-slate-900" {...detailsOnHover}>
                     {credit.numero_contrat}
                   </td>
-                  <td className="truncate px-2 py-3 font-medium text-slate-800" title={credit.assure}>
+                  <td className="truncate px-2 py-3 font-medium text-slate-800" {...detailsOnHover}>
                     {credit.assure}
                   </td>
                   <td className="truncate px-2 py-3 text-slate-600">{credit.branche}</td>
