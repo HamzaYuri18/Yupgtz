@@ -7,6 +7,7 @@ import SMSModal from './SMSModal';
 import CreditDetailsModal from './CreditDetailsModal';
 import CreditEvolutionModal from './CreditEvolutionModal';
 import CreditPaymentModal from './CreditPaymentModal';
+import MarkPaidModal from './MarkPaidModal';
 import ReportingRecouvrementModal from './ReportingRecouvrementModal';
 import ImpayesPdfModal from './ImpayesPdfModal';
 import AnimatedNumber from './AnimatedNumber';
@@ -37,6 +38,7 @@ const CreditsList: React.FC = () => {
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0, below: false });
   const [selectedCreditForSMS, setSelectedCreditForSMS] = useState<any | null>(null);
   const [selectedCreditForPayment, setSelectedCreditForPayment] = useState<any | null>(null);
+  const [creditToMarkPaid, setCreditToMarkPaid] = useState<(typeof credits)[number] | null>(null);
 
   const [isStatsModalOpen, setIsStatsModalOpen] = useState(false);
   const [statsModalData, setStatsModalData] = useState<{
@@ -373,10 +375,8 @@ const CreditsList: React.FC = () => {
       return;
     }
 
-    const datePaiement = newStatus === 'Payé' ? new Date().toISOString().split('T')[0] : null;
-    
     try {
-      const success = await updateCreditStatus(id, newStatus, datePaiement);
+      const success = await updateCreditStatus(id, newStatus);
       if (success) {
         await loadCredits();
       }
@@ -1421,7 +1421,7 @@ const CreditsList: React.FC = () => {
                       <div className="flex items-center gap-0.5">
                         {!isPaid && (
                           <button
-                            onClick={() => handleStatusUpdate(credit.id, 'Payé')}
+                            onClick={() => setCreditToMarkPaid(credit)}
                             className="rounded-md p-1 text-emerald-600 transition-colors hover:bg-emerald-100 hover:text-emerald-800"
                             title="Marquer comme payé"
                             aria-label="Marquer comme payé"
@@ -1575,6 +1575,14 @@ const CreditsList: React.FC = () => {
           onClose={() => setSelectedCreditForPayment(null)}
           onPaymentSuccess={loadCredits}
         />
+
+        {isHamza && creditToMarkPaid && (
+          <MarkPaidModal
+            credit={creditToMarkPaid}
+            onClose={() => setCreditToMarkPaid(null)}
+            onSaved={loadCredits}
+          />
+        )}
 
         {/* SMS Modal */}
         <SMSModal
