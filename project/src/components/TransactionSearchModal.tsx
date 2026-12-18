@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, CheckCircle, ChevronDown, Download, FileSpreadsheet, Hash, Printer, Search, User, X } from 'lucide-react';
+import { AlertCircle, CheckCircle, ChevronDown, Download, FileSpreadsheet, Hash, PlusCircle, Printer, Search, Trash2, User, X } from 'lucide-react';
 import AnimatedNumber from './AnimatedNumber';
+import ManualTransactionForm from './ManualTransactionForm';
+import { getSession } from '../utils/auth';
 import { formatDateFr, formatDT } from '../utils/impayesPdf';
 import {
   downloadTransactionsPdf,
   getDateOperation,
-  isCreditPayment,
+  hidesPrime,
+  isStartBalance,
   printTransactionsPdf,
   sumTransactions,
   type TransactionPdfRow
@@ -46,6 +49,9 @@ const TransactionSearchModal = <T extends SearchTransaction>({
   const [openRows, setOpenRows] = useState<Set<number>>(new Set());
   const [searching, setSearching] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  // Lignes ajoutées au relevé PDF seulement (solde de départ, transactions saisies)
+  const [manualRows, setManualRows] = useState<TransactionPdfRow[]>([]);
+  const [manualOpen, setManualOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -64,6 +70,22 @@ const TransactionSearchModal = <T extends SearchTransaction>({
   const chosen = canSelect ? rows.filter(t => selected.has(t.id)) : rows;
   const totals = sumTransactions(chosen);
   const allSelected = rows.length > 0 && chosen.length === rows.length;
+  const pdfRows: TransactionPdfRow[] = [...chosen, ...manualRows];
+  const manualTotals = sumTransactions(manualRows);
+
+  const manualDefaults = () => {
+    // Solde de départ proposé la veille de la plus ancienne transaction
+    const dates = rows.map(t => (t.date_operation || t.created_at || '').slice(0, 10)).filter(Boolean).sort();
+    const first = dates[0] ? new Date(`${dates[0]}T12:00:00`) : new Date();
+    if (dates[0]) first.setDate(first.getDate() - 1);
+    const iso = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-${String(first.getDate()).padStart(2, '0')}`;
+    return {
+      assure: rows[0]?.assure || (searchType === 'assure' ? term.trim() : ''),
+      numero_contrat: searchType === 'contrat' ? (rows[0]?.numero_contrat || term.trim()) : '',
+      date: iso,
+      cree_par: getSession()?.username || ''
+    };
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,6 +106,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
       setResults(data);
       setSelected(new Set(data.map(t => t.id)));
       setOpenRows(new Set());
+      setManualRows([]);
       setCritere(`${mode === 'contrat' ? 'Contrat' : 'Assuré'} : ${value}`);
     } catch (err) {
       setNotice({ ok: false, text: `La recherche a échoué : ${err instanceof Error ? err.message : String(err)}` });
@@ -102,8 +125,8 @@ const TransactionSearchModal = <T extends SearchTransaction>({
   const runPdf = (action: 'download' | 'print') => {
     try {
       if (action === 'download') {
-        setNotice({ ok: true, text: `${downloadTransactionsPdf(chosen, critere)} téléchargé.` });
-      } else if (printTransactionsPdf(chosen, critere)) {
+        setNotice({ ok: true, text: `${downloadTransactionsPdf(pdfRows, critere)} téléchargé.` });
+      } else if (printTransactionsPdf(pdfRows, critere)) {
         setNotice({ ok: true, text: "Le relevé est ouvert dans un nouvel onglet, prêt à imprimer." });
       } else {
         setNotice({ ok: false, text: "L'onglet d'impression a été bloqué. Autorisez les fenêtres pop-up pour ce site, puis réessayez." });
@@ -115,7 +138,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') onClose();
+    if (e.key === 'Escape') { if (manualOpen) setManualOpen(false); else onClose(); }
     if (e.key !== 'Tab') return;
     // Le focus clavier reste dans la fenêtre
     const items = dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input');
@@ -151,8 +174,20 @@ const TransactionSearchModal = <T extends SearchTransaction>({
         aria-modal="true"
         aria-labelledby="search-title"
         onKeyDown={handleKeyDown}
-        className="cr-pop flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="cr-pop relative flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
       >
+        {manualOpen && (
+          <ManualTransactionForm
+            defaults={manualDefaults()}
+            typeOptions={Object.keys(typeColors)}
+            onClose={() => setManualOpen(false)}
+            onAdd={row => {
+              setManualRows(prev => [...prev, row]);
+              setManualOpen(false);
+              setNotice({ ok: true, text: `${isStartBalance(row.type) ? 'Solde de départ' : 'Transaction'} ajouté${isStartBalance(row.type) ? '' : 'e'} au PDF.` });
+            }}
+          />
+        )}
         <div className="bg-emerald-900 px-5 py-4 text-white sm:px-6">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -306,7 +341,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
                           <td className="max-w-[200px] truncate px-3 py-2.5 text-slate-700" title={t.assure}>{t.assure || '-'}</td>
                           <td className="px-3 py-2.5 text-slate-600">{t.branche || '-'}</td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-right font-medium tabular-nums text-slate-900">
-                            {isCreditPayment(t.type) ? <span className="text-slate-400" title="Paiement de crédit : voir la colonne Montant">—</span> : formatDT(t.prime)}
+                            {hidesPrime(t.type) ? <span className="text-slate-400" title="Paiement de crédit : voir la colonne Montant">—</span> : formatDT(t.prime)}
                           </td>
                           <td className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${(t.montant || 0) < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{formatDT(t.montant)}</td>
                           <td className="px-3 py-2.5 text-slate-600">{t.mode_paiement || '-'}</td>
@@ -342,31 +377,64 @@ const TransactionSearchModal = <T extends SearchTransaction>({
                   })}
                 </tbody>
               </table>
+              {manualRows.length > 0 && (
+                <section className="cr-rise border-t border-amber-200 bg-amber-50/60 px-5 py-4 sm:px-6" aria-label="Lignes ajoutées au PDF">
+                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-amber-900">Ajoutées au PDF ({manualRows.length})</h4>
+                    <p className="text-xs text-amber-800">
+                      Montant : <strong className="tabular-nums">{formatDT(manualTotals.montant)} DT</strong> · non enregistrées dans la base
+                    </p>
+                  </div>
+                  <ul className="divide-y divide-amber-200/70">
+                    {manualRows.map((m, i) => (
+                      <li key={m.id} className="cr-row flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm" style={{ animationDelay: `${i * 40}ms` }}>
+                        <span className="tabular-nums text-slate-600">{getDateOperation(m)}</span>
+                        <span className={`rounded-md border px-2 py-0.5 text-xs font-medium ${isStartBalance(m.type) ? 'border-amber-300 bg-amber-100 text-amber-900' : 'border-slate-200 bg-white text-slate-700'}`}>{m.type}</span>
+                        <span className="min-w-0 flex-1 truncate text-slate-700">{[m.assure, m.numero_contrat, m.branche, m.mode_paiement].filter(Boolean).join(' · ') || '-'}</span>
+                        {!hidesPrime(m.type) && m.prime ? <span className="tabular-nums text-slate-500">Prime {formatDT(m.prime)}</span> : null}
+                        <span className={`font-semibold tabular-nums ${m.montant < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{formatDT(m.montant)} DT</span>
+                        <button
+                          type="button"
+                          onClick={() => setManualRows(prev => prev.filter(x => x.id !== m.id))}
+                          aria-label={`Retirer la ligne ${m.type} du ${getDateOperation(m)}`}
+                          className="rounded-md p-1.5 text-red-500 transition-colors hover:bg-red-50 hover:text-red-700"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </>
           )}
         </div>
 
         {rows.length > 0 && !searching && (
           <div className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-6">
-            {canSelect && chosen.length === 0 && (
-              <p className="text-sm text-slate-500 sm:mr-auto">Cochez au moins une transaction.</p>
+            <button type="button" onClick={() => setManualOpen(true)} className={`${secondary} sm:mr-auto`}>
+              <PlusCircle className="h-4 w-4" />
+              Ajouter une ligne
+            </button>
+            {canSelect && pdfRows.length === 0 && (
+              <p className="text-sm text-slate-500">Cochez au moins une transaction.</p>
             )}
             <button type="button" onClick={() => onExportExcel(chosen)} disabled={chosen.length === 0} className={secondary}>
               <FileSpreadsheet className="h-4 w-4" />
               Excel
             </button>
-            <button type="button" onClick={() => runPdf('print')} disabled={chosen.length === 0} className={secondary}>
+            <button type="button" onClick={() => runPdf('print')} disabled={pdfRows.length === 0} className={secondary}>
               <Printer className="h-4 w-4" />
               Imprimer
             </button>
             <button
               type="button"
               onClick={() => runPdf('download')}
-              disabled={chosen.length === 0}
+              disabled={pdfRows.length === 0}
               className="flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-emerald-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Download className="h-4 w-4" />
-              Télécharger le PDF ({chosen.length})
+              Télécharger le PDF ({pdfRows.length})
             </button>
           </div>
         )}

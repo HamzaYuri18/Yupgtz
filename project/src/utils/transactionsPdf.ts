@@ -15,6 +15,8 @@ export interface TransactionPdfRow {
   created_at: string;
   date_operation?: string | null;
   retour_type?: string | null;
+  /** Ligne saisie à la main pour le relevé, absente de la table rapport. */
+  manuel?: boolean;
 }
 
 /** Date comptable de l'opération ; à défaut, date de saisie. */
@@ -25,12 +27,20 @@ export const getDateOperation = (t: { date_operation?: string | null; created_at
 export const isCreditPayment = (type: string | null | undefined): boolean =>
   (type || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase() === 'paiement credit';
 
+export const START_BALANCE_TYPE = 'Solde de départ';
+
+export const isStartBalance = (type: string | null | undefined): boolean =>
+  (type || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase() === 'solde de depart';
+
+/** Pas de prime affichée : paiement de crédit (déjà comptée) ou solde de départ. */
+export const hidesPrime = (type: string | null | undefined): boolean => isCreditPayment(type) || isStartBalance(type);
+
 export const sumTransactions = (
   rows: Pick<TransactionPdfRow, 'type' | 'prime' | 'montant' | 'montant_credit'>[]
 ) => ({
   count: rows.length,
   // Un paiement de crédit reprend une prime déjà comptée sur le contrat : on l'exclut des primes
-  primes: rows.reduce((s, t) => s + (isCreditPayment(t.type) ? 0 : t.prime || 0), 0),
+  primes: rows.reduce((s, t) => s + (hidesPrime(t.type) ? 0 : t.prime || 0), 0),
   montant: rows.reduce((s, t) => s + (t.montant || 0), 0),
   credit: rows.reduce((s, t) => s + (t.montant_credit || 0), 0)
 });
@@ -43,10 +53,11 @@ const countClients = (rows: TransactionPdfRow[]) => new Set(rows.map(t => normal
 const time = (t: { date_operation?: string | null; created_at: string }) =>
   new Date(t.date_operation || t.created_at).getTime() || 0;
 
-/** Du plus ancien au plus récent ; à date égale, ordre de saisie. */
+/** Du plus ancien au plus récent ; à date égale, le solde de départ d'abord, puis l'ordre de saisie. */
 const chronological = (rows: TransactionPdfRow[]) =>
   [...rows].sort((a, b) =>
     time(a) - time(b) ||
+    Number(isStartBalance(b.type)) - Number(isStartBalance(a.type)) ||
     (new Date(a.created_at).getTime() || 0) - (new Date(b.created_at).getTime() || 0) ||
     (a.id || 0) - (b.id || 0));
 
@@ -86,6 +97,8 @@ const MUTED: RGB = [100, 116, 139];
 const LINE: RGB = [226, 232, 240];
 const SURFACE: RGB = [248, 250, 252];
 const WHITE: RGB = [255, 255, 255];
+const MANUAL: RGB = [255, 247, 230];
+const AMBER: RGB = [180, 83, 9];
 
 const PAGE_W = 297;
 const MARGIN = 15;
@@ -271,13 +284,17 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
       group.rows.forEach(t => {
         if (y + 6.5 > BOTTOM) { newPage(); yearBand(true); band(true); }
         const negative = (t.montant || 0) < 0;
+        if (t.manuel) {
+          fill(MANUAL);
+          doc.rect(MARGIN, y, CONTENT_W, 6.5, 'F');
+        }
         cells(
           [
             getDateOperation(t),
-            `${t.type || '-'}${t.retour_type ? ` (retour ${t.retour_type})` : ''}`,
+            `${t.type || '-'}${t.retour_type ? ` (retour ${t.retour_type})` : ''}${t.manuel ? ' *' : ''}`,
             t.branche || '-',
             t.numero_contrat || '-',
-            isCreditPayment(t.type) ? '-' : formatDT(t.prime),
+            hidesPrime(t.type) ? '-' : formatDT(t.prime),
             formatDT(t.montant),
             t.montant_credit ? formatDT(t.montant_credit) : '-',
             t.mode_paiement || '-',
@@ -307,6 +324,15 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
   doc.rect(MARGIN, y, CONTENT_W, 9, 'F');
   cells(['', '', '', '', formatDT(total.primes), formatDT(total.montant), formatDT(total.credit), '', ''], y + 5.9, () => font(9, WHITE, true));
   doc.text('Total général', MARGIN + 3, y + 5.9);
+  y += 9;
+
+  if (rows.some(t => t.manuel)) {
+    if (y + 8 > BOTTOM) newPage();
+    fill(MANUAL);
+    doc.rect(MARGIN, y + 3, 4, 3.2, 'F');
+    font(7.5, AMBER);
+    doc.text('* Ligne ajoutée manuellement au relevé (solde de départ ou transaction saisie), non enregistrée dans la table rapport.', MARGIN + 6, y + 5.6);
+  }
 
   const pages = doc.getNumberOfPages();
   for (let p = 1; p <= pages; p++) {
