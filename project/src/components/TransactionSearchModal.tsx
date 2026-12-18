@@ -52,6 +52,8 @@ const TransactionSearchModal = <T extends SearchTransaction>({
   // Lignes ajoutées au relevé PDF seulement (solde de départ, transactions saisies)
   const [manualRows, setManualRows] = useState<TransactionPdfRow[]>([]);
   const [manualOpen, setManualOpen] = useState(false);
+  // Libellés saisis pour les lignes de la recherche, imprimés dans le PDF
+  const [labels, setLabels] = useState<Record<number, string>>({});
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -70,7 +72,9 @@ const TransactionSearchModal = <T extends SearchTransaction>({
   const chosen = canSelect ? rows.filter(t => selected.has(t.id)) : rows;
   const totals = sumTransactions(chosen);
   const allSelected = rows.length > 0 && chosen.length === rows.length;
-  const pdfRows: TransactionPdfRow[] = [...chosen, ...manualRows];
+  const pdfRows: TransactionPdfRow[] = [...chosen.map(t => ({ ...t, libelle: labels[t.id]?.trim() || undefined })), ...manualRows];
+  const setLabel = (id: number, value: string) => setLabels(prev => ({ ...prev, [id]: value }));
+  const labelInput = 'w-full min-w-[9rem] rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20';
   const manualTotals = sumTransactions(manualRows);
 
   const manualDefaults = () => {
@@ -107,6 +111,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
       setSelected(new Set(data.map(t => t.id)));
       setOpenRows(new Set());
       setManualRows([]);
+      setLabels({});
       setCritere(`${mode === 'contrat' ? 'Contrat' : 'Assuré'} : ${value}`);
     } catch (err) {
       setNotice({ ok: false, text: `La recherche a échoué : ${err instanceof Error ? err.message : String(err)}` });
@@ -174,7 +179,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
         aria-modal="true"
         aria-labelledby="search-title"
         onKeyDown={handleKeyDown}
-        className="cr-pop relative flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="cr-pop relative flex max-h-[92vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
       >
         {manualOpen && (
           <ManualTransactionForm
@@ -282,7 +287,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
                   </div>
                 ))}
               </dl>
-              <table className="w-full min-w-[900px] text-sm">
+              <table className="w-full min-w-[1060px] text-sm">
                 <thead>
                   <tr className="text-xs text-slate-600 [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:border-y [&>th]:border-slate-200 [&>th]:bg-slate-50 [&>th]:px-3 [&>th]:py-2.5 [&>th]:font-semibold">
                     {canSelect && (
@@ -305,6 +310,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
                     <th className="text-right">Montant (DT)</th>
                     <th className="text-left">Mode</th>
                     <th className="text-left">Créé par</th>
+                    <th className="text-left">Libellé (PDF)</th>
                     <th className="w-12"><span className="sr-only">Détails</span></th>
                   </tr>
                 </thead>
@@ -346,6 +352,17 @@ const TransactionSearchModal = <T extends SearchTransaction>({
                           <td className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${(t.montant || 0) < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{formatDT(t.montant)}</td>
                           <td className="px-3 py-2.5 text-slate-600">{t.mode_paiement || '-'}</td>
                           <td className="px-3 py-2.5 text-slate-600">{t.cree_par || '-'}</td>
+                          <td className="px-3 py-2" onClick={e => e.stopPropagation()}>
+                            <input
+                              type="text"
+                              value={labels[t.id] || ''}
+                              onChange={e => setLabel(t.id, e.target.value)}
+                              onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
+                              placeholder="Ajouter un libellé"
+                              aria-label={`Libellé de la transaction du ${getDateOperation(t)}`}
+                              className={labelInput}
+                            />
+                          </td>
                           <td className="px-3 py-2.5">
                             <button
                               type="button"
@@ -360,7 +377,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
                         </tr>
                         {open && (
                           <tr className="border-b border-slate-200 bg-slate-50">
-                            <td colSpan={canSelect ? 11 : 10} className="px-6 py-4">
+                            <td colSpan={canSelect ? 12 : 11} className="px-6 py-4">
                               <dl className="cr-rise grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
                                 {details(t).map(([label, value]) => (
                                   <div key={label}>
@@ -382,7 +399,7 @@ const TransactionSearchModal = <T extends SearchTransaction>({
                   <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                     <h4 className="text-sm font-semibold text-amber-900">Ajoutées au PDF ({manualRows.length})</h4>
                     <p className="text-xs text-amber-800">
-                      Montant : <strong className="tabular-nums">{formatDT(manualTotals.montant)} DT</strong> · non enregistrées dans la base
+                      Primes : <strong className="tabular-nums">{formatDT(manualTotals.primes)} DT</strong> · Montants : <strong className="tabular-nums">{formatDT(manualTotals.montant)} DT</strong> · non enregistrées dans la base
                     </p>
                   </div>
                   <ul className="divide-y divide-amber-200/70">
@@ -391,8 +408,22 @@ const TransactionSearchModal = <T extends SearchTransaction>({
                         <span className="tabular-nums text-slate-600">{getDateOperation(m)}</span>
                         <span className={`rounded-md border px-2 py-0.5 text-xs font-medium ${isStartBalance(m.type) ? 'border-amber-300 bg-amber-100 text-amber-900' : 'border-slate-200 bg-white text-slate-700'}`}>{m.type}</span>
                         <span className="min-w-0 flex-1 truncate text-slate-700">{[m.assure, m.numero_contrat, m.branche, m.mode_paiement].filter(Boolean).join(' · ') || '-'}</span>
-                        {!hidesPrime(m.type) && m.prime ? <span className="tabular-nums text-slate-500">Prime {formatDT(m.prime)}</span> : null}
-                        <span className={`font-semibold tabular-nums ${m.montant < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{formatDT(m.montant)} DT</span>
+                        {isStartBalance(m.type) ? (
+                          <span className={`font-semibold tabular-nums ${m.prime < 0 ? 'text-red-700' : 'text-slate-900'}`}>Prime {formatDT(m.prime)} DT</span>
+                        ) : (
+                          <>
+                            {!hidesPrime(m.type) && m.prime ? <span className="tabular-nums text-slate-500">Prime {formatDT(m.prime)}</span> : null}
+                            <span className={`font-semibold tabular-nums ${m.montant < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{formatDT(m.montant)} DT</span>
+                          </>
+                        )}
+                        <input
+                          type="text"
+                          value={m.libelle || ''}
+                          onChange={e => { const v = e.target.value; setManualRows(prev => prev.map(x => (x.id === m.id ? { ...x, libelle: v } : x))); }}
+                          placeholder="Ajouter un libellé"
+                          aria-label={`Libellé de la ligne ${m.type} du ${getDateOperation(m)}`}
+                          className={`${labelInput} sm:w-52`}
+                        />
                         <button
                           type="button"
                           onClick={() => setManualRows(prev => prev.filter(x => x.id !== m.id))}

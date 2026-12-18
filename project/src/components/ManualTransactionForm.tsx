@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Landmark, PenLine, X } from 'lucide-react';
-import { START_BALANCE_TYPE, type TransactionPdfRow } from '../utils/transactionsPdf';
+import { hidesPrime, START_BALANCE_TYPE, type TransactionPdfRow } from '../utils/transactionsPdf';
 
 export type Nature = 'solde' | 'transaction';
 
@@ -11,6 +11,10 @@ interface ManualTransactionFormProps {
   onAdd: (row: TransactionPdfRow) => void;
   onClose: () => void;
 }
+
+/** Types proposés pour une transaction manuelle ; « Autre » permet d'en saisir un. */
+const BASE_TYPES = ['Terme', 'Affaire', 'Avenant', 'Paiement Crédit', 'Encaissement pour autre code', 'Ristourne', 'Sinistre', 'Dépense', 'Recette', 'Recette Exceptionnelle'];
+const OTHER = '__autre__';
 
 const BRANCHES = ['Auto', 'Vie', 'Santé', 'IRDS', 'Financier'];
 const MODES = ['Espece', 'Cheque', 'Carte Bancaire', 'Banque', 'Virement'];
@@ -29,7 +33,9 @@ const ManualTransactionForm: React.FC<ManualTransactionFormProps> = ({ defaults,
   const [nature, setNature] = useState<Nature>('solde');
   const [form, setForm] = useState({
     date: defaults.date,
-    type: typeOptions.includes('Terme') ? 'Terme' : typeOptions[0] || '',
+    type: 'Terme',
+    autreType: '',
+    libelle: '',
     branche: '',
     numero_contrat: defaults.numero_contrat,
     assure: defaults.assure,
@@ -48,26 +54,31 @@ const ManualTransactionForm: React.FC<ManualTransactionFormProps> = ({ defaults,
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm(f => ({ ...f, [field]: e.target.value }));
 
   const solde = nature === 'solde';
+  const types = [...new Set([...BASE_TYPES, ...typeOptions])];
+  const typeChoisi = form.type === OTHER ? form.autreType.trim() : form.type;
+  // Solde de départ : un seul montant, inscrit dans la colonne Prime. Paiement de crédit : pas de prime.
+  const sansPrime = solde || hidesPrime(typeChoisi);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const montant = parseAmount(form.montant);
-    const prime = solde ? 0 : parseAmount(form.prime);
+    const prime = sansPrime ? 0 : parseAmount(form.prime);
     const credit = parseAmount(form.montant_credit);
     if (!form.date) return setError('Indiquez la date.');
-    if (!solde && !form.type.trim()) return setError('Indiquez le type de transaction.');
+    if (!solde && !typeChoisi) return setError('Indiquez le type de transaction.');
     if (montant === null) return setError(solde ? 'Indiquez le montant du solde de départ.' : 'Indiquez le montant.');
-    if (!solde && form.prime.trim() !== '' && prime === null) return setError('La prime doit être un nombre.');
+    if (!sansPrime && form.prime.trim() !== '' && prime === null) return setError('La prime doit être un nombre.');
     if (form.montant_credit.trim() !== '' && credit === null) return setError('Le montant mis en crédit doit être un nombre.');
     onAdd({
       id: nextId--,
       manuel: true,
-      type: solde ? START_BALANCE_TYPE : form.type.trim(),
+      type: solde ? START_BALANCE_TYPE : typeChoisi,
+      libelle: form.libelle.trim() || undefined,
       branche: form.branche,
       numero_contrat: form.numero_contrat.trim(),
       assure: form.assure.trim(),
-      prime: prime || 0,
-      montant,
+      prime: solde ? montant : prime || 0,
+      montant: solde ? 0 : montant,
       montant_credit: credit || null,
       mode_paiement: form.mode_paiement,
       cree_par: form.cree_par.trim(),
@@ -125,17 +136,20 @@ const ManualTransactionForm: React.FC<ManualTransactionFormProps> = ({ defaults,
               <input ref={firstField} id="mt-date" type="date" value={form.date} onChange={set('date')} className={input} />
             </div>
             {solde ? (
-              <div>
-                <label htmlFor="mt-montant" className={label}>Montant du solde (DT) *</label>
-                <input id="mt-montant" type="text" inputMode="decimal" placeholder="0,000" value={form.montant} onChange={set('montant')} className={input} />
-              </div>
+              <div className="hidden sm:block" aria-hidden="true" />
             ) : (
               <div>
                 <label htmlFor="mt-type" className={label}>Type *</label>
-                <input id="mt-type" list="mt-types" value={form.type} onChange={set('type')} className={input} />
-                <datalist id="mt-types">
-                  {typeOptions.map(t => <option key={t} value={t} />)}
-                </datalist>
+                <select id="mt-type" value={form.type} onChange={set('type')} className={input}>
+                  {types.map(t => <option key={t} value={t}>{t}</option>)}
+                  <option value={OTHER}>Autre…</option>
+                </select>
+              </div>
+            )}
+            {!solde && form.type === OTHER && (
+              <div className="cr-fade sm:col-span-2">
+                <label htmlFor="mt-autre" className={label}>Préciser le type *</label>
+                <input id="mt-autre" value={form.autreType} onChange={set('autreType')} placeholder="Ex. : Encaissement manuel" className={input} />
               </div>
             )}
             <div>
@@ -153,17 +167,21 @@ const ManualTransactionForm: React.FC<ManualTransactionFormProps> = ({ defaults,
                 {BRANCHES.map(b => <option key={b} value={b}>{b}</option>)}
               </select>
             </div>
-            {!solde && (
-              <>
-                <div>
-                  <label htmlFor="mt-prime" className={label}>Prime (DT)</label>
-                  <input id="mt-prime" type="text" inputMode="decimal" placeholder="0,000" value={form.prime} onChange={set('prime')} className={input} />
-                </div>
-                <div>
-                  <label htmlFor="mt-montant" className={label}>Montant (DT) *</label>
-                  <input id="mt-montant" type="text" inputMode="decimal" placeholder="0,000" value={form.montant} onChange={set('montant')} className={input} />
-                </div>
-              </>
+            <div>
+              <label htmlFor="mt-montant" className={label}>{solde ? 'Solde de départ (DT) *' : 'Montant (DT) *'}</label>
+              <input id="mt-montant" type="text" inputMode="decimal" placeholder="0,000" value={form.montant} onChange={set('montant')} className={input} />
+            </div>
+            {sansPrime ? (
+              <div className="flex items-end pb-2 text-xs text-slate-500">
+                {solde
+                  ? 'Inscrit dans la colonne Prime du PDF ; la colonne Montant reste vide.'
+                  : 'Montant inscrit dans la colonne Montant du PDF ; la colonne Prime reste vide.'}
+              </div>
+            ) : (
+              <div>
+                <label htmlFor="mt-prime" className={label}>Prime (DT)</label>
+                <input id="mt-prime" type="text" inputMode="decimal" placeholder="0,000" value={form.prime} onChange={set('prime')} className={input} />
+              </div>
             )}
             <div>
               <label htmlFor="mt-credit" className={label}>Montant mis en crédit (DT)</label>
@@ -179,6 +197,10 @@ const ManualTransactionForm: React.FC<ManualTransactionFormProps> = ({ defaults,
             <div>
               <label htmlFor="mt-auteur" className={label}>Créé par</label>
               <input id="mt-auteur" value={form.cree_par} onChange={set('cree_par')} className={input} />
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="mt-libelle" className={label}>Libellé</label>
+              <input id="mt-libelle" value={form.libelle} onChange={set('libelle')} placeholder="Texte imprimé sous la ligne dans le PDF" className={input} />
             </div>
           </div>
           <p className="mt-3 text-xs text-slate-500">

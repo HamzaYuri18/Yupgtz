@@ -17,6 +17,8 @@ export interface TransactionPdfRow {
   retour_type?: string | null;
   /** Ligne saisie à la main pour le relevé, absente de la table rapport. */
   manuel?: boolean;
+  /** Libellé saisi avant l'édition, imprimé sous la ligne. */
+  libelle?: string;
 }
 
 /** Date comptable de l'opération ; à défaut, date de saisie. */
@@ -32,8 +34,11 @@ export const START_BALANCE_TYPE = 'Solde de départ';
 export const isStartBalance = (type: string | null | undefined): boolean =>
   (type || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase() === 'solde de depart';
 
-/** Pas de prime affichée : paiement de crédit (déjà comptée) ou solde de départ. */
-export const hidesPrime = (type: string | null | undefined): boolean => isCreditPayment(type) || isStartBalance(type);
+/** Pas de prime affichée : paiement de crédit (prime déjà comptée sur le contrat). */
+export const hidesPrime = (type: string | null | undefined): boolean => isCreditPayment(type);
+
+/** Pas de montant affiché : le solde de départ s'inscrit dans la colonne Prime. */
+export const hidesMontant = (type: string | null | undefined): boolean => isStartBalance(type);
 
 export const sumTransactions = (
   rows: Pick<TransactionPdfRow, 'type' | 'prime' | 'montant' | 'montant_credit'>[]
@@ -41,7 +46,7 @@ export const sumTransactions = (
   count: rows.length,
   // Un paiement de crédit reprend une prime déjà comptée sur le contrat : on l'exclut des primes
   primes: rows.reduce((s, t) => s + (hidesPrime(t.type) ? 0 : t.prime || 0), 0),
-  montant: rows.reduce((s, t) => s + (t.montant || 0), 0),
+  montant: rows.reduce((s, t) => s + (hidesMontant(t.type) ? 0 : t.montant || 0), 0),
   credit: rows.reduce((s, t) => s + (t.montant_credit || 0), 0)
 });
 
@@ -282,11 +287,16 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
       band();
 
       group.rows.forEach(t => {
-        if (y + 6.5 > BOTTOM) { newPage(); yearBand(true); band(true); }
+        const libelle = (t.libelle || '').trim();
+        font(7.5, MUTED);
+        const libLines: string[] = libelle ? doc.splitTextToSize(`Libellé : ${libelle}`, CONTENT_W - 28) : [];
+        const h = 6.5 + (libLines.length ? libLines.length * 3.4 + 0.8 : 0);
+        if (y + h > BOTTOM) { newPage(); yearBand(true); band(true); }
         const negative = (t.montant || 0) < 0;
+        const montantStyle = !hidesMontant(t.type);
         if (t.manuel) {
           fill(MANUAL);
-          doc.rect(MARGIN, y, CONTENT_W, 6.5, 'F');
+          doc.rect(MARGIN, y, CONTENT_W, h, 'F');
         }
         cells(
           [
@@ -295,15 +305,21 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
             t.branche || '-',
             t.numero_contrat || '-',
             hidesPrime(t.type) ? '-' : formatDT(t.prime),
-            formatDT(t.montant),
+            hidesMontant(t.type) ? '-' : formatDT(t.montant),
             t.montant_credit ? formatDT(t.montant_credit) : '-',
             t.mode_paiement || '-',
             t.cree_par || '-'
           ],
           y + 4.4,
-          col => font(8, col === 5 ? (negative ? RED : GREEN) : INK, col === 5)
+          col => font(8, col === 5 && montantStyle ? (negative ? RED : GREEN) : col === 4 && (t.prime || 0) < 0 ? RED : INK, (col === 5 && montantStyle) || (col === 4 && isStartBalance(t.type)))
         );
-        y += 6.5;
+        if (libLines.length) {
+          doc.setFont('helvetica', 'italic');
+          doc.setFontSize(7.5);
+          doc.setTextColor(...MUTED);
+          doc.text(libLines, MARGIN + 24, y + 9.3);
+        }
+        y += h;
         stroke(LINE);
         doc.line(MARGIN, y, RIGHT, y);
       });
