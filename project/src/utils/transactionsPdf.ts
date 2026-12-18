@@ -280,15 +280,6 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
         stroke(LINE);
         doc.line(MARGIN, y, RIGHT, y);
       });
-
-      // Avec un seul assuré dans l'année, le total de l'année suffit
-      if (group.rows.length > 1 && year.clients.length > 1) {
-        if (y + 7 > BOTTOM) { newPage(); yearBand(true); band(true); }
-        const s = sumTransactions(group.rows);
-        cells(['', '', '', '', formatDT(s.primes), formatDT(s.montant), formatDT(s.credit), '', ''], y + 4.6, () => font(8, INK, true));
-        doc.text('Sous-total assuré', MARGIN + 2, y + 4.6);
-        y += 7;
-      }
     });
 
     if (y + 8 > BOTTOM) { newPage(); yearBand(true); }
