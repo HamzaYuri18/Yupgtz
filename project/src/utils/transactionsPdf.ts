@@ -196,31 +196,34 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
   font(18, WHITE, true);
   doc.text('Relevé des transactions', MARGIN, 20.5);
   font(9, GREEN_LINE);
-  doc.text(fit(`Agence Shiri Fares Hamza  |  ${critere}`, 200), MARGIN, 28);
+  doc.text(fit(`Agence Shiri Fares Hamza  |  ${critere}  |  ${plural(total.count, 'transaction')}, ${plural(clientCount, 'assuré')}`, 220), MARGIN, 28);
   doc.text("Date d'édition", RIGHT, 20.5, { align: 'right' });
   font(11, WHITE, true);
   doc.text(dateEdition, RIGHT, 28, { align: 'right' });
 
-  // Indicateurs
+  // Indicateurs : solde de départ + primes - montants (paiements effectués) = solde à payer
+  const soldeDepart = rows.filter(t => isStartBalance(t.type)).reduce((sum, t) => sum + (t.prime || 0), 0);
+  const primesHorsSolde = total.primes - soldeDepart;
+  const soldeAPayer = soldeDepart + primesHorsSolde - total.montant;
   y = 45;
   const gap = 4;
   const cardW = (CONTENT_W - gap * 3) / 4;
-  [
-    ['Transactions', String(total.count), plural(clientCount, 'assuré')],
-    ['Total des primes', formatDT(total.primes), 'DT, hors paiements de crédit'],
-    ['Total des montants', formatDT(total.montant), 'DT'],
-    ['Total mis en crédit', formatDT(total.credit), 'DT']
-  ].forEach(([label, value, note], i) => {
+  ([
+    ['Solde de départ', soldeDepart, soldeDepart ? 'DT, reporté en début de relevé' : 'DT, aucun solde de départ saisi', false],
+    ['Total des primes', primesHorsSolde, 'DT, hors solde de départ et paiements de crédit', false],
+    ['Total des montants', total.montant, 'DT, paiements effectués', false],
+    [soldeAPayer < 0 ? 'Trop-perçu' : 'Solde à payer', Math.abs(soldeAPayer), 'DT = solde de départ + primes - montants', true]
+  ] as [string, number, string, boolean][]).forEach(([label, value, note, highlight], i) => {
     const x = MARGIN + i * (cardW + gap);
-    fill(SURFACE);
-    stroke(LINE);
+    fill(highlight ? GREEN_DARK : SURFACE);
+    stroke(highlight ? GREEN_DARK : LINE);
     doc.roundedRect(x, y, cardW, 21, 1.5, 1.5, 'FD');
-    font(7.5, MUTED);
+    font(7.5, highlight ? GREEN_LINE : MUTED, highlight);
     doc.text(label, x + 3.5, y + 5.5);
-    font(13, INK, true);
-    doc.text(fit(value, cardW - 6), x + 3.5, y + 12.8);
-    font(7, MUTED);
-    doc.text(note, x + 3.5, y + 17.5);
+    font(13, highlight ? WHITE : value < 0 ? RED : INK, true);
+    doc.text(fit(formatDT(value), cardW - 6), x + 3.5, y + 12.8);
+    font(6.8, highlight ? GREEN_LINE : MUTED);
+    doc.text(fit(note, cardW - 6), x + 3.5, y + 17.5);
   });
   y += 29;
 
