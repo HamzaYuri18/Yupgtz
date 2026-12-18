@@ -21,12 +21,16 @@ export interface TransactionPdfRow {
 export const getDateOperation = (t: { date_operation?: string | null; created_at: string }): string =>
   formatDateFr(t.date_operation || t.created_at);
 
+/** Paiement de crédit : seul le montant encaissé compte, sa prime n'est pas affichée. */
+export const isCreditPayment = (type: string | null | undefined): boolean =>
+  (type || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase() === 'paiement credit';
+
 export const sumTransactions = (
   rows: Pick<TransactionPdfRow, 'type' | 'prime' | 'montant' | 'montant_credit'>[]
 ) => ({
   count: rows.length,
   // Un paiement de crédit reprend une prime déjà comptée sur le contrat : on l'exclut des primes
-  primes: rows.reduce((s, t) => s + (t.type === 'Paiement Crédit' ? 0 : t.prime || 0), 0),
+  primes: rows.reduce((s, t) => s + (isCreditPayment(t.type) ? 0 : t.prime || 0), 0),
   montant: rows.reduce((s, t) => s + (t.montant || 0), 0),
   credit: rows.reduce((s, t) => s + (t.montant_credit || 0), 0)
 });
@@ -263,7 +267,7 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
             `${t.type || '-'}${t.retour_type ? ` (retour ${t.retour_type})` : ''}`,
             t.branche || '-',
             t.numero_contrat || '-',
-            formatDT(t.prime),
+            isCreditPayment(t.type) ? '-' : formatDT(t.prime),
             formatDT(t.montant),
             t.montant_credit ? formatDT(t.montant_credit) : '-',
             t.mode_paiement || '-',

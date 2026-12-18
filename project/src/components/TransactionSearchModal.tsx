@@ -6,6 +6,7 @@ import { formatDateFr, formatDT } from '../utils/impayesPdf';
 import {
   downloadTransactionsPdf,
   getDateOperation,
+  isCreditPayment,
   printTransactionsPdf,
   sumTransactions,
   type TransactionPdfRow
@@ -304,7 +305,9 @@ const TransactionSearchModal = <T extends SearchTransaction>({
                           <td className="px-3 py-2.5 font-medium tabular-nums text-slate-900">{t.numero_contrat || '-'}</td>
                           <td className="max-w-[200px] truncate px-3 py-2.5 text-slate-700" title={t.assure}>{t.assure || '-'}</td>
                           <td className="px-3 py-2.5 text-slate-600">{t.branche || '-'}</td>
-                          <td className="whitespace-nowrap px-3 py-2.5 text-right font-medium tabular-nums text-slate-900">{formatDT(t.prime)}</td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right font-medium tabular-nums text-slate-900">
+                            {isCreditPayment(t.type) ? <span className="text-slate-400" title="Paiement de crédit : voir la colonne Montant">—</span> : formatDT(t.prime)}
+                          </td>
                           <td className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${(t.montant || 0) < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{formatDT(t.montant)}</td>
                           <td className="px-3 py-2.5 text-slate-600">{t.mode_paiement || '-'}</td>
                           <td className="px-3 py-2.5 text-slate-600">{t.cree_par || '-'}</td>
