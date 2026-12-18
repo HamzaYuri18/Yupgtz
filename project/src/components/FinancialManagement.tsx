@@ -1361,7 +1361,8 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
           .eq('numContrat', newRistourne.numero_contrat);
       }
 
-      // Synchroniser aussi la table rapport avec les informations de paiement
+      // Synchroniser aussi la ligne rapport de CETTE ristourne (même contrat et même
+      // montant) avec les informations de paiement, sans toucher aux autres ristournes du contrat
       await supabase
         .from('rapport')
         .update({
@@ -1369,9 +1370,16 @@ const FinancialManagement: React.FC<FinancialManagementProps> = ({ username }) =
           date_paiement_ristourne: newRistourne.date_paiement_ristourne
         })
         .eq('numero_contrat', newRistourne.numero_contrat)
-        .eq('type', 'Ristourne');
+        .eq('type', 'Ristourne')
+        .eq('montant', -Math.abs(parseFloat(newRistourne.montant_ristourne)));
 
-      setMessage('✅ Ristourne enregistrée avec succès');
+      if (saveResult.rapport === 'inserted') {
+        setMessage('✅ Ristourne enregistrée avec succès (ajoutée à la table rapport)');
+      } else if (saveResult.rapport === 'duplicate') {
+        setMessage('✅ Ristourne enregistrée. La table rapport contient déjà ce contrat avec le même montant à la même date : pas de doublon ajouté.');
+      } else {
+        setMessage(`⚠️ Ristourne enregistrée, mais l'ajout à la table rapport a échoué${saveResult.rapportError ? ` : ${saveResult.rapportError}` : ''}. Réessayez ou prévenez l'administrateur.`);
+      }
 
       if (newRistourne.type_paiement === 'Espece') {
         const amount = parseFloat(newRistourne.montant_ristourne);

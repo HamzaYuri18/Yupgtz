@@ -266,7 +266,7 @@ export const checkRistourneExists = async (
 };
 
 export type SaveRistourneResult =
-  | { success: true }
+  | { success: true; rapport: RapportSaveResult; rapportError?: string }
   | { success: false; reason: 'duplicate' | 'error'; message?: string };
 
 export const saveRistourne = async (ristourne: Ristourne): Promise<SaveRistourneResult> => {
@@ -320,8 +320,10 @@ export const saveRistourne = async (ristourne: Ristourne): Promise<SaveRistourne
     console.log('✅ Ristourne sauvegardée avec succès:', data);
     
     // Sauvegarder aussi dans la table rapport
+    let rapport: RapportSaveResult = 'error';
+    let rapportError: string | undefined;
     try {
-      await saveToRapport({
+      rapport = await saveToRapport({
         type: 'Ristourne',
         branche: 'Financier',
         numero_contrat: ristourne.numero_contrat,
@@ -335,11 +337,12 @@ export const saveRistourne = async (ristourne: Ristourne): Promise<SaveRistourne
         date_paiement_ristourne: data[0].date_paiement_ristourne,
         client: ristourne.client
       });
-    } catch (rapportError) {
-      console.error('⚠️ Erreur lors de la sauvegarde dans rapport:', rapportError);
+    } catch (err) {
+      console.error('⚠️ Erreur lors de la sauvegarde dans rapport:', err);
+      rapportError = err instanceof Error ? err.message : (err as { message?: string })?.message || String(err);
     }
 
-    return { success: true };
+    return { success: true, rapport, rapportError };
   } catch (error) {
     console.error('❌ Erreur générale lors de la sauvegarde de la ristourne:', error);
     return { success: false, reason: 'error', message: error instanceof Error ? error.message : undefined };
@@ -467,8 +470,10 @@ export const getSinistres = async (): Promise<Sinistre[]> => {
   }
 };
 
+export type RapportSaveResult = 'inserted' | 'duplicate' | 'error';
+
 // Fonction pour sauvegarder dans la table rapport
-const saveToRapport = async (baseData: any, additionalData?: any): Promise<void> => {
+const saveToRapport = async (baseData: any, additionalData?: any): Promise<RapportSaveResult> => {
   console.log('📊 Sauvegarde dans la table rapport...');
   console.log('📋 Données de base:', baseData);
   console.log('📋 Données additionnelles:', additionalData);
@@ -477,18 +482,25 @@ const saveToRapport = async (baseData: any, additionalData?: any): Promise<void>
   const sessionDate = dateDepense || new Date().toISOString().split('T')[0];
   const createdAt = dateDepense ? `${dateDepense}T00:00:00.000Z` : new Date().toISOString();
 
-  // Vérifier les doublons dans rapport
-  const { data: existing } = await supabase
+  // Doublon = même numéro de contrat, même montant et même date (pour une même
+  // nature d'opération). Une autre opération du même contrat le même jour,
+  // avec un montant différent, doit être enregistrée.
+  const { data: sameDay, error: checkError } = await supabase
     .from('rapport')
-    .select('id')
+    .select('id, montant')
     .eq('numero_contrat', baseData.numero_contrat)
     .eq('type', baseData.type)
-    .eq('date_operation', sessionDate)
-    .maybeSingle();
+    .eq('date_operation', sessionDate);
 
-  if (existing) {
-    console.log('⚠️ Donnée rapport déjà existante, pas d\'insertion');
-    return;
+  if (checkError) {
+    console.error('❌ Erreur lors de la vérification des doublons dans rapport:', checkError);
+    throw checkError;
+  }
+
+  const millimes = Math.round(Number(baseData.montant || 0) * 1000);
+  if ((sameDay || []).some(r => Math.round(Number(r.montant || 0) * 1000) === millimes)) {
+    console.log('⚠️ Même contrat, même montant et même date déjà présents dans rapport : pas d\'insertion');
+    return 'duplicate';
   }
 
   const rapportData = {
@@ -532,4 +544,5 @@ const saveToRapport = async (baseData: any, additionalData?: any): Promise<void>
   }
 
   console.log('✅ Données sauvegardées dans rapport avec succès');
+  return 'inserted';
 };
