@@ -38,17 +38,27 @@ export const sumTransactions = (
 const clientLabel = (t: TransactionPdfRow) => (t.assure || '').trim().replace(/\s+/g, ' ') || 'Assuré non renseigné';
 const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 
-const groupByClient = (rows: TransactionPdfRow[]) => {
-  const map = new Map<string, TransactionPdfRow[]>();
+const countClients = (rows: TransactionPdfRow[]) => new Set(rows.map(t => normalize(clientLabel(t)))).size;
+
+const time = (t: { date_operation?: string | null; created_at: string }) =>
+  new Date(t.date_operation || t.created_at).getTime() || 0;
+
+/** Du plus ancien au plus récent ; à date égale, ordre de saisie. */
+const chronological = (rows: TransactionPdfRow[]) =>
+  [...rows].sort((a, b) =>
+    time(a) - time(b) ||
+    (new Date(a.created_at).getTime() || 0) - (new Date(b.created_at).getTime() || 0) ||
+    (a.id || 0) - (b.id || 0));
+
+/** Suites de lignes consécutives du même assuré, sans casser l'ordre chronologique. */
+const groupConsecutiveClients = (rows: TransactionPdfRow[]) => {
+  const groups: { client: string; rows: TransactionPdfRow[] }[] = [];
   rows.forEach(t => {
-    const key = normalize(clientLabel(t));
-    const list = map.get(key);
-    if (list) list.push(t); else map.set(key, [t]);
+    const last = groups[groups.length - 1];
+    if (last && normalize(last.client) === normalize(clientLabel(t))) last.rows.push(t);
+    else groups.push({ client: clientLabel(t), rows: [t] });
   });
-  const time = (t: TransactionPdfRow) => new Date(t.date_operation || t.created_at).getTime() || 0;
-  return [...map]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, list]) => ({ client: clientLabel(list[0]), rows: [...list].sort((a, b) => time(a) - time(b)) }));
+  return groups;
 };
 
 const SANS_DATE = 'Sans date';
@@ -59,8 +69,8 @@ const getYear = (t: TransactionPdfRow) => getDateOperation(t).match(/\d{4}$/)?.[
 /** Années de la plus ancienne à la plus récente, les lignes sans date à la fin. */
 const groupByYear = (rows: TransactionPdfRow[]) =>
   [...new Set(rows.map(getYear))].sort().map(year => {
-    const list = rows.filter(t => getYear(t) === year);
-    return { label: year === SANS_DATE ? year : `Année ${year}`, rows: list, clients: groupByClient(list) };
+    const list = chronological(rows.filter(t => getYear(t) === year));
+    return { label: year === SANS_DATE ? year : `Année ${year}`, rows: list, clientCount: countClients(list), groups: groupConsecutiveClients(list) };
   });
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
@@ -109,7 +119,7 @@ const COLUMNS: Column[] = [
 export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string): jsPDF => {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const years = groupByYear(rows);
-  const clientCount = groupByClient(rows).length;
+  const clientCount = countClients(rows);
   const total = sumTransactions(rows);
   const dateEdition = new Date().toLocaleDateString('fr-FR');
   let y = 0;
@@ -206,7 +216,7 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
       if (y + 7 > BOTTOM) newPage(YEAR_COLUMNS);
       const s = sumTransactions(year.rows);
       cells(
-        [year.label, String(year.clients.length), String(s.count), formatDT(s.primes), formatDT(s.montant), formatDT(s.credit)],
+        [year.label, String(year.clientCount), String(s.count), formatDT(s.primes), formatDT(s.montant), formatDT(s.credit)],
         y + 4.7,
         col => font(8.5, INK, col === 0),
         YEAR_COLUMNS
@@ -235,7 +245,7 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
       font(10, WHITE, true);
       doc.text(`${year.label}${suite ? ' (suite)' : ''}`, MARGIN + 3, y + 5.5);
       font(8, WHITE);
-      doc.text(`${plural(year.clients.length, 'assuré')}  |  ${plural(year.rows.length, 'transaction')}`, RIGHT - 2, y + 5.5, { align: 'right' });
+      doc.text(`${plural(year.clientCount, 'assuré')}  |  ${plural(year.rows.length, 'transaction')}`, RIGHT - 2, y + 5.5, { align: 'right' });
       y += 8;
     };
     if (yearIndex > 0) y += 5;
@@ -243,7 +253,7 @@ export const buildTransactionsPdf = (rows: TransactionPdfRow[], critere: string)
     if (y + 22 > BOTTOM) newPage();
     yearBand();
 
-    year.clients.forEach(group => {
+    year.groups.forEach(group => {
       const band = (suite = false) => {
         fill(GREEN_LIGHT);
         doc.rect(MARGIN, y, CONTENT_W, 7, 'F');
